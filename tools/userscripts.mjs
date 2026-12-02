@@ -42,15 +42,10 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-// Scripts distributed elsewhere: their own @updateURL decides updates, so
-// they are left out of the subscription and the @updateURL check.
-export const EXTERNAL = {
-};
-
 // Published scripts are the *.user.js files at the repository root.
 function listScripts(rev) {
   const names = rev ? git("ls-tree", "--name-only", rev).split("\n") : git("ls-files").split("\n");
-  return names.filter((name) => /^[^/]+\.user\.js$/.test(name) && !EXTERNAL[name]).sort();
+  return names.filter((name) => /^[^/]+\.user\.js$/.test(name)).sort();
 }
 
 function show(rev, file) {

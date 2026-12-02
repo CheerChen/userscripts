@@ -1,5 +1,5 @@
 // ==UserSubscribe==
-// @version      1.0.0
+// @version      1.0.1
 // @name         CheerChen userscripts
 // @description  Installs and updates every userscript in this repository.
 // @author       cheerchen37
