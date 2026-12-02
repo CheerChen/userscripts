@@ -82,6 +82,9 @@
 
 ## Emby Show Fields Persistence Fix
 
+### v1.3.1 (2026-12-02)
+- Add @updateURL so installed copies follow updates from this repository.
+
 ### v1.3.0 (2026-04-03)
 - Add cross-library field config copy feature with modal UI panel
 - Inject copy button (content_copy icon) next to the view settings button on library pages
@@ -147,6 +150,9 @@
 
 ## PikPak Aria2 Helper
 
+### v0.3.2 (2026-12-02)
+- Add @updateURL so installed copies follow updates from this repository.
+
 ### v0.3.1 (2026-10-12)
 - Restore the ko/ru/es/pt-BR/fr/de `@description` entries dropped in v0.3.0; ScriptCat refused the update because those localized descriptions were empty.
 
@@ -186,6 +192,9 @@
 
 ## Manebi Learning Helper
 
+### v1.1.8 (2026-12-02)
+- Add @updateURL so installed copies follow updates from this repository.
+
 ### v1.1.7 (2026-07-24)
 - Rename the script and file from Manebi Learning Unblocker to Manebi Learning Helper
 - Update localized names, UserScript metadata, console log prefixes, and README entry
@@ -209,6 +218,9 @@
 ---
 
 ## Zoom Recording CC Extractor
+
+### v1.0.1 (2026-12-02)
+- Add @updateURL so installed copies follow updates from this repository.
 
 ### v1.0 (2026-06-09)
 - Initial release

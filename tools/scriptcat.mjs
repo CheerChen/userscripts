@@ -1,5 +1,5 @@
 import http from "node:http";
-import { readFile, mkdir, writeFile, chmod, realpath } from "node:fs/promises";
+import { readFile, readdir, mkdir, writeFile, chmod, realpath } from "node:fs/promises";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, resolve, relative, isAbsolute } from "node:path";
@@ -229,11 +229,16 @@ if (
     if (command === "serve") await serve();
     else if (command === "status")
       console.log(JSON.stringify(await control("status"), null, 2));
-    else if (command === "sync" && file)
+    else if (command === "sync" && file === "--all") {
+      // Every published script at the repository root, one after another.
+      const files = (await readdir(root)).filter((name) => name.endsWith(".user.js")).sort();
+      for (const name of files) console.log(JSON.stringify(await control("sync", { file: name })));
+      console.log(JSON.stringify({ synced: files.length }));
+    } else if (command === "sync" && file)
       console.log(JSON.stringify(await control("sync", { file }), null, 2));
     else
       throw new Error(
-        "Usage: node tools/scriptcat.mjs serve|status|sync <file.user.js>",
+        "Usage: node tools/scriptcat.mjs serve|status|sync <file.user.js>|sync --all",
       );
   } catch (error) {
     console.error(error.message);

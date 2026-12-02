@@ -4,7 +4,7 @@
 // @name:ja      Manebi ラーニング補助ツール
 // @name:zh-CN   Manebi 学习助手
 // @namespace    https://github.com/CheerChen
-// @version      1.1.7
+// @version      1.1.8
 // @description  Removes video playback restrictions and automatically browses unfinished PDF lessons on manebi-learning.com.
 // @description:en  Removes video playback restrictions and automatically browses unfinished PDF lessons on manebi-learning.com.
 // @description:ja  manebi-learning.comの動画再生制限を解除し、未完了のPDFレッスンを自動閲覧します。
@@ -16,6 +16,7 @@
 // @grant        none
 // @run-at       document-start
 // @license      MIT
+// @updateURL    https://raw.githubusercontent.com/CheerChen/userscripts/master/manebi-learning-helper.user.js
 // ==/UserScript==
 
 (function () {
