@@ -1,5 +1,15 @@
 # Changelog
 
+## Tokai Tokyo Trade Chart
+
+### v0.1.0 (2026-12-02)
+- Initial release: a chart for each held domestic investment trust on the holdings page (other asset classes are not charted yet).
+- Daily NAV from the Investment Trusts Association's fund library CSV. Each fund is linked once: the script searches the library by the site's fund name and highlights the candidate whose NAV equals the site's reference price; the user confirms with a click. The ISIN and association fund code can also be entered directly. Links are kept in the userscript manager, and a Change button reopens the picker.
+- B/S markers from the trade history (two years, read through its CSV export in the background); reinvested distributions appear in the tooltip only. Executed trades are kept locally beyond the two-year window.
+- Acquisition cost line, tooltip, and zoom in / out / reset buttons; a warning when the linked fund's NAV differs from the site's reference price.
+
+---
+
 ## JIS DC Trade Chart
 
 ### v0.1.1 (2026-12-02)

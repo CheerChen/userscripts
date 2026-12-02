@@ -47,6 +47,10 @@
   mapped plan fund's NAV CSV against the site's latest NAV, charts against
   independently fetched trades, tooltip, zoom buttons, and session
   use after background requests. Read-only; needs a logged-in page in the space.
+- `npm run test:tokaitokyo -- <space-id>`: Tokai Tokyo お預り資産 charts against an
+  independently fetched trade CSV and 参考時価, the fund picker (links an
+  unlinked fund through the single matching candidate and leaves it saved),
+  tooltip, and zoom buttons. Read-only towards the site; needs a logged-in page.
 - Keep runnable bridge utilities in `tools/`, browser tests and fixtures in
   `tests/browser/`, and detailed instructions in `docs/`. Root README should
   link to the manual rather than duplicate it.

@@ -59,6 +59,9 @@ npm run test:pikpak -- <ego-space-id>
 
 # JIS&T DC charts on the real 評価損益照会 page (read-only).
 npm run test:jis -- <ego-space-id>
+
+# Tokai Tokyo お預り資産 charts and fund picker on the real page (read-only).
+npm run test:tokaitokyo -- <ego-space-id>
 ```
 
 Use local edit → sync → installed-source verification → document reload →
