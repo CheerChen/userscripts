@@ -37,7 +37,7 @@ See the [usage notes](docs/pikpak-aria2-helper.md).
 | Emby Show Fields Persistence Fix | Prevent Emby from resetting show fields when switching views. | Emby | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/emby-fields-persistence-fix.user.js) |
 | ChatGPT Conversation Depth | Show conversation depth badges in the ChatGPT sidebar. | ChatGPT | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/chatgpt-conversation-depth.user.js) |
 | Line Sticker Downloader | Download stickers from LINE Store pages. | LINE Store | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/line-sticker-downloader.user.js) |
-| JIS DC Trade Chart | Add price charts with buy/sell points to the JIS&T DC 評価損益照会 page. | JIS&T 確定拠出年金 | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/jis-dc-trade-chart.user.js) |
+| JIS DC Trade Chart | Add price charts with buy/sell points to the JIS&T defined-contribution pension profit and loss page. | JIS&T DC pension | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/jis-dc-trade-chart.user.js) |
 | Tripo3D Model Downloader (Lite) | Passively capture and download model (GLB/GLTF) URLs on Tripo3D Studio. | Tripo3D Studio | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/tripo3d-model-downloader-lite.user.js) |
 
 ## Installation

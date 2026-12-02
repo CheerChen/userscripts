@@ -4,11 +4,11 @@
 // @name:ja      JIS 確定拠出年金 売買チャート
 // @name:zh-CN   JIS 企业年金买卖点图表
 // @namespace    https://github.com/CheerChen
-// @version      0.1.0
-// @description  Add price charts with buy/sell points to the JIS&T DC 評価損益照会 page.
-// @description:en Add price charts with buy/sell points to the JIS&T DC 評価損益照会 page.
+// @version      0.1.1
+// @description  Add price charts with buy/sell points to the JIS&T defined-contribution pension profit and loss page.
+// @description:en Add price charts with buy/sell points to the JIS&T defined-contribution pension profit and loss page.
 // @description:ja JIS&T 確定拠出年金の評価損益照会に、基準価額チャートと売買ポイントを表示します。
-// @description:zh-CN 在 JIS&T 确定拠出年金的「評価損益照会」页面显示价格走势图和买卖点。
+// @description:zh-CN 在 JIS&T 企业年金（确定缴费）的评价损益页面显示价格走势图和买卖点。
 // @author       cheerchen37
 // @match        https://www.jis-t.ne.jp/dczws000/o3w*
 // @require      https://cdn.jsdelivr.net/npm/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js#sha256=M4piXs5SxbhfsCbiItrV0PNl90UGCvv66WvakWNhQuk=
@@ -16,6 +16,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @connect      toushin-lib.fwg.ne.jp
+// @icon         https://www.google.com/s2/favicons?sz=64&domain=www.jis-t.co.jp
 // @noframes
 // @run-at       document-idle
 // @license      MIT

@@ -2,10 +2,13 @@
 
 ## JIS DC Trade Chart
 
+### v0.1.1 (2026-12-02)
+- Add the userscript icon. The service domain (jis-t.ne.jp) has no favicon, so the icon comes from the JIS&T corporate site (jis-t.co.jp).
+
 ### v0.1.0 (2026-12-02)
-- Initial release: charts under 商品別評価損益 on the 評価損益照会 page.
-- One chart per held fund: daily NAV from the 投信総合検索ライブラリー CSV, B/S markers from 取引履歴照会, and the average cost line.
-- Built-in table of JIS&T product codes to ISIN / 協会コード (27 funds, including one priced net of 信託財産留保額); unlisted funds show a notice instead of a chart.
+- Initial release: charts below the per-product table on the profit and loss page.
+- One chart per held fund: daily NAV from the Investment Trusts Association's fund library CSV, B/S markers from the trade history, and the average cost line.
+- Built-in table of JIS&T product codes to ISIN and association fund code (27 funds); unlisted funds show a notice instead of a chart.
 - Zoom in / zoom out / reset buttons alongside drag and wheel zoom.
 - Reads trade history in the background without leaving the page; keeps settled trades beyond the site's one-year window.
 
