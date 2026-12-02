@@ -63,9 +63,11 @@ export async function installed({ space, name, version, expected }) {
     await page.goto(list);
     await page.waitForFunction(
       ({ name, version }) => {
+        // ScriptCat 1.4 lists scripts in a table; later versions use row divs.
+        const rowText = (a) => (a.closest("tr") || a.closest('[role="button"]'))?.textContent || "";
         const exact = new RegExp("(^|[^\\d.])" + version.replace(/\./g, "\\.") + "($|[^\\d.])");
         return [...document.querySelectorAll("a")].some(
-          (a) => a.textContent.trim() === name && exact.test(a.closest("tr")?.textContent || ""),
+          (a) => a.textContent.trim() === name && exact.test(rowText(a)),
         );
       },
       { name, version },
