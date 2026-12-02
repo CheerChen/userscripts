@@ -56,6 +56,9 @@ npm run test:atlassian -- <ego-space-id>
 
 # PikPak native selection and context menu; mock RPC only, never real downloads.
 npm run test:pikpak -- <ego-space-id>
+
+# JIS&T DC charts on the real 評価損益照会 page (read-only).
+npm run test:jis -- <ego-space-id>
 ```
 
 Use local edit → sync → installed-source verification → document reload →
