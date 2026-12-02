@@ -11,6 +11,7 @@
     "test:teams:entries": "node tests/browser/teams-entry-test.mjs",
     "test:atlassian": "node tests/browser/atlassian-test.mjs",
     "test:pikpak": "node tests/browser/pikpak-test.mjs",
+    "test:jis": "node tests/browser/jis-dc-test.mjs",
     "test:smoke": "npm --prefix tests test"
   },
   "dependencies": {

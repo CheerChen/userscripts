@@ -43,6 +43,10 @@
   toolbar against a temporary loopback mock RPC, plus public-data pagination,
   nested paths, snapshot isolation, retry/cancel, and adapter failure checks.
   It restores RPC settings, never starts real downloads, and uninstalls its fixture.
+- `npm run test:jis -- <space-id>`: JIS&T DC 評価損益照会 charts. Checks every
+  mapped plan fund's NAV CSV against the site's latest NAV, charts against
+  independently fetched trades, tooltip, zoom buttons, and session
+  use after background requests. Read-only; needs a logged-in page in the space.
 - Keep runnable bridge utilities in `tools/`, browser tests and fixtures in
   `tests/browser/`, and detailed instructions in `docs/`. Root README should
   link to the manual rather than duplicate it.
