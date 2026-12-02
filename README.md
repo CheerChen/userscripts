@@ -45,11 +45,17 @@ See the [usage notes](docs/pikpak-aria2-helper.md).
 
 Recommended userscript managers:
 
+- ScriptCat
 - Tampermonkey
 - Violentmonkey
-- Greasemonkey
 
-How to install:
+Install everything at once (ScriptCat only): open the
+[subscription](https://raw.githubusercontent.com/CheerChen/userscripts/master/userscripts.user.sub.js)
+and confirm it. ScriptCat then installs new scripts, updates changed ones, and
+removes dropped ones on its own; remove any copy you installed by hand first,
+or it will run twice.
+
+Install one script:
 
 1. Install a userscript manager extension.
 2. Click any `Install` link in the table above.

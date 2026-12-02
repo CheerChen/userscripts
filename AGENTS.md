@@ -26,6 +26,17 @@
   blocker and which checks remain unrun. Do not claim browser verification from
   syntax checks or a successful sync alone.
 
+## Publishing
+
+- A push to master publishes: every installed copy updates from the raw file,
+  and only when `@version` rises. Bump `@version` with every change to a
+  `*.user.js`, including metadata-only changes.
+- After adding, removing, or changing `@connect` of a script, run
+  `npm run build:subscription` and commit `userscripts.user.sub.js`.
+- `npm run check` must pass before pushing. Run `npm run hooks:install` once per
+  clone; its pre-push hook runs the same check and blocks the push otherwise.
+- Details: [publishing and sync](docs/userscript-development.md#publishing-and-sync).
+
 ## Commands and layout
 
 - `npm ci`: install the bridge dependency at the repository root.

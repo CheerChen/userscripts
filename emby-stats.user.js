@@ -3,7 +3,7 @@
 // @name:en      Emby Stats
 // @name:zh-CN   Emby 统计
 // @namespace    https://github.com/CheerChen
-// @version      1.2.0
+// @version      1.2.1
 // @description  Generates statistics for Emby libraries and displays them in charts.
 // @description:en Generates statistics for Emby libraries and displays them in charts.
 // @description:zh-CN 为Emby媒体库生成统计信息并用图表展示。
@@ -17,6 +17,7 @@
 // @license      MIT
 // @homepage     https://github.com/CheerChen/userscripts
 // @supportURL   https://github.com/CheerChen/userscripts/issues
+// @updateURL    https://raw.githubusercontent.com/CheerChen/userscripts/master/emby-stats.user.js
 // ==/UserScript==
 
 (function() {

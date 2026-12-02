@@ -11,7 +11,7 @@
 // @name:fr      Zoom Enregistrement — Extracteur de sous-titres
 // @name:de      Zoom Aufnahme — Untertitel-Extraktor
 // @namespace    https://github.com/CheerChen
-// @version      1.0
+// @version      1.0.1
 // @description  Extract closed captions (VTT) from Zoom cloud recording playback pages. Intercepts CC network requests and provides download/copy UI.
 // @description:en  Extract closed captions (VTT) from Zoom cloud recording playback pages. Intercepts CC network requests and provides download/copy UI.
 // @description:ja  Zoomクラウド録画再生ページから字幕（VTT）を抽出。CCネットワークリクエストをインターセプトし、ダウンロード/コピーUIを提供します。
@@ -31,6 +31,7 @@
 // @license      MIT
 // @homepage     https://github.com/CheerChen/userscripts
 // @supportURL   https://github.com/CheerChen/userscripts/issues
+// @updateURL    https://raw.githubusercontent.com/CheerChen/userscripts/master/zoom-recording-cc-extractor.user.js
 // ==/UserScript==
 
 (function () {

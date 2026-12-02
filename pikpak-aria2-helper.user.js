@@ -11,7 +11,7 @@
 // @name:fr      PikPak Aria2 Assistant
 // @name:de      PikPak Aria2 Helfer
 // @namespace    https://github.com/CheerChen
-// @version      0.3.1
+// @version      0.3.2
 // @description  Send PikPak's native selection to aria2 from the context menu or selection toolbar.
 // @description:en Send PikPak's native selection to aria2 from the context menu or selection toolbar.
 // @description:ja PikPakの選択したファイルを右クリックメニューまたは操作バーからaria2に送信します。
@@ -40,6 +40,7 @@
 // @license      MIT
 // @homepage     https://github.com/CheerChen/userscripts
 // @supportURL   https://github.com/CheerChen/userscripts/issues
+// @updateURL    https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-aria2-helper.user.js
 // ==/UserScript==
 
 (() => {

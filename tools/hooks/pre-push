@@ -1,0 +1,18 @@
+#!/bin/sh
+# Blocks a push whose userscripts would not reach installed copies: a changed
+# script without a higher @version, bad metadata, or a stale subscription.
+# Install: npm run hooks:install (links .git/hooks/pre-push here).
+# Git passes "<local ref> <local sha> <remote ref> <remote sha>" lines on stdin.
+top=$(git rev-parse --show-toplevel) || exit 1
+zero=0000000000000000000000000000000000000000
+status=0
+git fetch --quiet origin master 2>/dev/null || echo "pre-push: could not fetch origin/master; checking against the local copy" >&2
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "$local_sha" ] && continue
+  [ "$local_sha" = "$zero" ] && continue # branch deletion
+  # Compare with what master publishes now: PR merges happen on GitHub and
+  # never run this hook, so feature branches are checked the same way.
+  base=$(git merge-base origin/master "$local_sha" 2>/dev/null) || base=origin/master
+  node "$top/tools/userscripts.mjs" check --base "$base" --head "$local_sha" || status=1
+done
+exit $status

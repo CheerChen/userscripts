@@ -11,7 +11,7 @@
 // @name:fr      ChatGPT Profondeur de conversation
 // @name:de      ChatGPT Gesprächstiefe
 // @namespace    https://github.com/CheerChen
-// @version      0.6
+// @version      0.6.1
 // @description  Show conversation depth (round-trip count) as badges in the ChatGPT sidebar. Fetches conversation details via internal API (1req/5s), may trigger 429 rate-limiting with auto backoff retry. AYOR.
 // @description:en  Show conversation depth (round-trip count) as badges in the ChatGPT sidebar. Fetches conversation details via internal API (1req/5s), may trigger 429 rate-limiting with auto backoff retry. AYOR.
 // @description:ja  ChatGPTサイドバーに会話の深さ（往復回数）をバッジで表示。内部APIで会話詳細を取得（1req/5s）、429レート制限時は自動バックオフリトライ。自己責任で使用。
@@ -29,6 +29,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @license      MIT
+// @updateURL    https://raw.githubusercontent.com/CheerChen/userscripts/master/chatgpt-conversation-depth.user.js
 // ==/UserScript==
 
 (function () {

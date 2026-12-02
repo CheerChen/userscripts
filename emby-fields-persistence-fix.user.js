@@ -11,7 +11,7 @@
 // @name:fr      Emby Correction de persistance des champs
 // @name:de      Emby Anzeigefelder-Persistenz-Fix
 // @namespace    https://github.com/CheerChen
-// @version      1.3.0
+// @version      1.3.1
 // @description  Prevents Emby from resetting Show Fields when switching views. Intercepts localStorage to backup and restore field settings. Supports copying field config across libraries.
 // @description:en  Prevents Emby from resetting Show Fields when switching views. Intercepts localStorage to backup and restore field settings. Supports copying field config across libraries.
 // @description:ja  Emby がビュー切替時に表示フィールドをリセットするのを防ぎます。localStorage を傍受してフィールド設定をバックアップ・復元します。ライブラリ間での設定コピーにも対応。
@@ -31,6 +31,7 @@
 // @license      MIT
 // @homepage     https://github.com/CheerChen/userscripts
 // @supportURL   https://github.com/CheerChen/userscripts/issues
+// @updateURL    https://raw.githubusercontent.com/CheerChen/userscripts/master/emby-fields-persistence-fix.user.js
 // ==/UserScript==
 
 (function () {
