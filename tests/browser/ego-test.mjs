@@ -142,22 +142,55 @@ export async function uninstallFixture({ space, name }) {
   let removed = 0;
   for (;;) {
     await page.goto(list);
-    await page.waitForSelector("loc=css:table");
-    const id = await page.evaluate((name) => {
+    // Wait for the list itself; an empty list has no editor links.
+    await page.waitForFunction(
+      () => document.querySelector('table, [data-slot="list-row"]'),
+      undefined,
+      { timeout: 15000 },
+    );
+    const found = await page.evaluate((name) => {
       const link = [...document.querySelectorAll('a[href*="/script/editor/"]')].find(
         (a) => a.textContent.trim() === name,
       );
-      return link?.href.split("/").pop() || null;
+      if (!link) return null;
+      // ScriptCat 1.4 renders a table; later versions render list-row divs
+      // whose actions are inline on wide windows and in a menu on narrow ones.
+      const row = link.closest('[data-slot="list-row"]');
+      const wide = row?.querySelector('[data-testid="row-actions-wide"]');
+      return {
+        id: link.href.split("/").pop(),
+        layout: !row ? "table" : wide && wide.getBoundingClientRect().width > 0 ? "wide" : "compact",
+      };
     }, name);
-    if (!id) return { removed };
+    if (!found) return { removed };
+    const { id, layout } = found;
     if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("Invalid fixture identity");
-    await page.click(`loc=css:tr:has(a[href$="/script/editor/${id}"]) .arco-btn-group > button`);
-    await page.waitForSelector("loc=role:button[name=确定]");
-    await page.click("loc=role:button[name=确定]");
-    await page.waitForFunction(
-      (id) => !document.querySelector(`a[href$="/script/editor/${id}"]`),
-      id,
-    );
+    const row = `[data-slot="list-row"]:has(a[href$="/script/editor/${id}"])`;
+    if (layout === "table") {
+      await page.click(`loc=css:tr:has(a[href$="/script/editor/${id}"]) .arco-btn-group > button`);
+    } else if (layout === "wide") {
+      await page.click(`loc=css:${row} [data-testid="row-actions-wide"] button[aria-label="删除"]`);
+    } else {
+      await page.click(`loc=css:${row} [data-testid="row-actions-compact"] button[aria-label="更多操作"]`);
+      await page.waitForSelector("loc=role:menuitem[name=删除]");
+      await page.click("loc=role:menuitem[name=删除]");
+    }
+    // 1.4 asks for confirmation; the list-row UI deletes immediately.
+    const deadline = Date.now() + 10000;
+    for (;;) {
+      const state = await page.evaluate(
+        (id) => ({
+          gone: !document.querySelector(`a[href$="/script/editor/${id}"]`),
+          confirm: [...document.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button, .arco-popconfirm button')]
+            .some((b) => b.textContent.trim() === "确定"),
+        }),
+        id,
+      );
+      if (state.gone) break;
+      if (state.confirm) await page.click("loc=role:button[name=确定]");
+      if (Date.now() > deadline) throw new Error("Fixture removal did not complete");
+      await new Promise((accept) => setTimeout(accept, 200));
+    }
     if (++removed > 5) throw new Error("Fixture removal did not converge");
   }
 }
