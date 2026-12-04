@@ -64,6 +64,9 @@ npm run test:jis -- <ego-space-id>
 
 # Tokai Tokyo お預り資産 charts and fund picker on the real page (read-only).
 npm run test:tokaitokyo -- <ego-space-id>
+
+# GitHub repo jump; optional organization (default: a small public one).
+npm run test:github -- <ego-space-id> [organization]
 ```
 
 Use local edit → sync → installed-source verification → document reload →

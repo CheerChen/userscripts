@@ -62,6 +62,10 @@
   independently fetched trade CSV and 参考時価, the fund picker (links an
   unlinked fund through the single matching candidate and leaves it saved),
   tooltip, and zoom buttons. Read-only towards the site; needs a logged-in page.
+- `npm run test:github -- <space-id> [organization]`: GitHub repo jump against a
+  public organization by default (or one the session can see privately): full
+  list against an independent fetch, exact/typo/acronym ranking, visit ranking,
+  text-field guard, new-tab and same-tab jumps, and other page types.
 - Keep runnable bridge utilities in `tools/`, browser tests and fixtures in
   `tests/browser/`, and detailed instructions in `docs/`. Root README should
   link to the manual rather than duplicate it.

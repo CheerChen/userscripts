@@ -1,5 +1,5 @@
 // ==UserSubscribe==
-// @version      1.0.1
+// @version      1.0.2
 // @name         CheerChen userscripts
 // @description  Installs and updates every userscript in this repository.
 // @author       cheerchen37
@@ -15,6 +15,7 @@
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/emby-fields-persistence-fix.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/emby-stats.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/fanclub-stamp-geo-helper.user.js
+// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/github-repo-jump.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/jis-dc-trade-chart.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/line-sticker-downloader.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/manebi-learning-helper.user.js

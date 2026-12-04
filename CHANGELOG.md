@@ -1,5 +1,16 @@
 # Changelog
 
+## GitHub Repo Jump
+
+### v0.1.0 (2026-12-04)
+- Initial release: press `j` on any GitHub page (outside text fields and the network graph) to open a repository switcher scoped to the current organization; pages without an organization use the last one.
+- Loads the organization's full repository list through its repositories page with the signed-in session (private repositories included, no token), caches it for 24 hours and refreshes it in the background; ↻ refreshes on demand.
+- Fuzzy matching on names (substring, word-start acronyms such as `dsr`, one or two typos) and on descriptions and topics.
+- Ranks repositories you visit often and recently first; an empty query lists them.
+- ↑ / ↓ to select, Enter to open, ⌘ / Ctrl + Enter to open in a new tab, Esc to close.
+
+---
+
 ## Tokai Tokyo Trade Chart
 
 ### v0.1.0 (2026-12-02)

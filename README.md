@@ -26,6 +26,7 @@ See the [usage notes](docs/pikpak-aria2-helper.md).
 | Confluence Jira Title Copy | Copy page title and link, or copy as filename. | Confluence / Jira | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/confluence-jira-title-copy.user.js) |
 | Manebi Learning Helper | Remove video playback restrictions and automatically browse unfinished PDF lessons on manebi-learning.com. | Manebi Learning | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/manebi-learning-helper.user.js) |
 | Zoom Recording CC Extractor | Extract closed captions (VTT) from Zoom cloud recording playback pages. | Zoom Recording | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/zoom-recording-cc-extractor.user.js) |
+| GitHub Repo Jump | Press `j` to fuzzy-search the current organization's repositories and jump to one; frequently visited ones rank first. | GitHub | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/github-repo-jump.user.js) |
 | Teams Transcript Extractor | Export full transcripts from the Teams recap list, the recap toolbar, or SharePoint Stream. | Teams / SharePoint Stream | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/teams-transcript-extractor.user.js) |
 
 ### Personal
