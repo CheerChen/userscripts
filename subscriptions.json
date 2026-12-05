@@ -1,0 +1,35 @@
+{
+  "work": {
+    "file": "work.user.sub.js",
+    "name": "CheerChen userscripts (work)",
+    "description": "Installs and updates the work userscripts in this repository.",
+    "scripts": [
+      "aws-default-page.user.js",
+      "chatgpt-conversation-depth.user.js",
+      "confluence-jira-title-copy.user.js",
+      "github-repo-jump.user.js",
+      "jis-dc-trade-chart.user.js",
+      "manebi-learning-helper.user.js",
+      "recoru-work-clock.user.js",
+      "teams-transcript-extractor.user.js",
+      "tokaitokyo-trade-chart.user.js",
+      "zoom-recording-cc-extractor.user.js"
+    ]
+  },
+  "personal": {
+    "file": "personal.user.sub.js",
+    "name": "CheerChen userscripts (personal)",
+    "description": "Installs and updates the personal userscripts in this repository.",
+    "scripts": [
+      "emby-fields-persistence-fix.user.js",
+      "emby-stats.user.js",
+      "fanclub-stamp-geo-helper.user.js",
+      "github-repo-jump.user.js",
+      "line-sticker-downloader.user.js",
+      "pikpak-aria2-helper.user.js",
+      "pikpak-batch-renamer.user.js",
+      "pikpak-folder-analyzer.user.js",
+      "tripo3d-model-downloader-lite.user.js"
+    ]
+  }
+}

@@ -1,31 +1,20 @@
 // ==UserSubscribe==
-// @version      1.0.2
-// @name         CheerChen userscripts
-// @description  Installs and updates every userscript in this repository.
+// @version      1.0.0
+// @name         CheerChen userscripts (work)
+// @description  Installs and updates the work userscripts in this repository.
 // @author       cheerchen37
-// @connect      *
-// @connect      api-drive.mypikpak.com
-// @connect      av-wiki.net
 // @connect      checkip.amazonaws.com
 // @connect      sharepoint.com
 // @connect      toushin-lib.fwg.ne.jp
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/aws-default-page.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/chatgpt-conversation-depth.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/confluence-jira-title-copy.user.js
-// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/emby-fields-persistence-fix.user.js
-// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/emby-stats.user.js
-// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/fanclub-stamp-geo-helper.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/github-repo-jump.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/jis-dc-trade-chart.user.js
-// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/line-sticker-downloader.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/manebi-learning-helper.user.js
-// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-aria2-helper.user.js
-// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-batch-renamer.user.js
-// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-folder-analyzer.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/recoru-work-clock.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/teams-transcript-extractor.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/tokaitokyo-trade-chart.user.js
-// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/tripo3d-model-downloader-lite.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/zoom-recording-cc-extractor.user.js
 // ==/UserSubscribe==
 

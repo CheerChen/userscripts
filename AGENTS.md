@@ -31,8 +31,9 @@
 - A push to master publishes: every installed copy updates from the raw file,
   and only when `@version` rises. Bump `@version` with every change to a
   `*.user.js`, including metadata-only changes.
-- After adding, removing, or changing `@connect` of a script, run
-  `npm run build:subscription` and commit `userscripts.user.sub.js`.
+- A new script goes into a group in `subscriptions.json` (work, personal, or
+  both). After adding, removing, or regrouping a script, or changing its
+  `@connect`, run `npm run build:subscription` and commit the `*.user.sub.js` files.
 - `npm run check` must pass before pushing. Run `npm run hooks:install` once per
   clone; its pre-push hook runs the same check and blocks the push otherwise.
 - Details: [publishing and sync](docs/userscript-development.md#publishing-and-sync).

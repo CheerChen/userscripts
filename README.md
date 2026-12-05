@@ -50,11 +50,13 @@ Recommended userscript managers:
 - Tampermonkey
 - Violentmonkey
 
-Install everything at once (ScriptCat only): open the
-[subscription](https://raw.githubusercontent.com/CheerChen/userscripts/master/userscripts.user.sub.js)
-and confirm it. ScriptCat then installs new scripts, updates changed ones, and
-removes dropped ones on its own; remove any copy you installed by hand first,
-or it will run twice.
+Install a whole group at once (ScriptCat only): open the
+[work](https://raw.githubusercontent.com/CheerChen/userscripts/master/work.user.sub.js) or
+[personal](https://raw.githubusercontent.com/CheerChen/userscripts/master/personal.user.sub.js) subscription and confirm it.
+Subscribe to one per browser; scripts used in both groups are in both files.
+ScriptCat then installs new scripts, updates changed ones, and removes dropped
+ones on its own; remove any copy you installed by hand first, or it will run
+twice. The groups are listed in [subscriptions.json](subscriptions.json).
 
 Install one script:
 

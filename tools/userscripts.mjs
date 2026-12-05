@@ -1,5 +1,6 @@
 // Userscript metadata tooling: subscription file generation and the checks
-// that keep published scripts updatable (versions, metadata, subscription).
+// that keep published scripts updatable (versions, metadata, subscriptions).
+// Which subscription carries which script is owned by subscriptions.json.
 //
 //   node tools/userscripts.mjs build-subscription
 //   node tools/userscripts.mjs check [--base <rev>] [--head <rev>]
@@ -14,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 export const root = resolve(fileURLToPath(import.meta.url), "../..");
 export const RAW = "https://raw.githubusercontent.com/CheerChen/userscripts/master/";
-export const SUBSCRIPTION = "userscripts.user.sub.js";
+export const GROUPS = "subscriptions.json";
 
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
@@ -58,11 +59,30 @@ function show(rev, file) {
 
 // ------------------------------------------------------------ subscription
 
-function subscriptionBody(scripts) {
+// A browser subscribes to one group; a script used in both lists in both.
+function readGroups(text) {
+  const groups = JSON.parse(text);
+  return Object.entries(groups).map(([id, g]) => ({ id, ...g, scripts: [...g.scripts].sort() }));
+}
+
+// Problems with the grouping itself: every root script in a group, no stale entries.
+function groupErrors(groups, files) {
+  const errors = [];
+  const listed = new Set(groups.flatMap((g) => g.scripts));
+  for (const file of files) if (!listed.has(file)) errors.push(`${file}: not in any group of ${GROUPS}`);
+  for (const g of groups) {
+    for (const file of g.scripts) if (!files.includes(file)) errors.push(`${GROUPS}: ${g.id} lists missing ${file}`);
+    if (!/^[^/]+\.user\.sub\.js$/.test(g.file || "")) errors.push(`${GROUPS}: ${g.id} needs a root *.user.sub.js file`);
+    if (!g.name || !g.description) errors.push(`${GROUPS}: ${g.id} needs name and description`);
+  }
+  return errors;
+}
+
+function subscriptionBody(group, scripts) {
   const connects = [...new Set(scripts.flatMap(({ meta }) => all(meta, "connect")))].sort();
   return [
-    "// @name         CheerChen userscripts",
-    "// @description  Installs and updates every userscript in this repository.",
+    `// @name         ${group.name}`,
+    `// @description  ${group.description}`,
     "// @author       cheerchen37",
     ...connects.map((c) => `// @connect      ${c}`),
     ...scripts.map(({ file }) => `// @scriptUrl    ${RAW}${file}`),
@@ -86,19 +106,30 @@ function renderSubscription(version, body) {
 const bodyOf = (source) => JSON.stringify(parseMeta(source ?? "", "UserSubscribe")?.filter(([k]) => k !== "version") ?? null);
 const expectedBody = (body) => bodyOf(renderSubscription("0", body));
 
-async function buildSubscription() {
-  const scripts = await Promise.all(listScripts().map(async (file) => ({
-    file, meta: parseMeta(await readFile(resolve(root, file), "utf8")) || [],
-  })));
-  const body = subscriptionBody(scripts);
-  const path = resolve(root, SUBSCRIPTION);
-  const current = await readFile(path, "utf8").catch(() => null);
-  const oldVersion = current && first(parseMeta(current, "UserSubscribe") || [], "version");
-  if (current && bodyOf(current) === expectedBody(body)) return { changed: false, version: oldVersion };
-  // Subscribers only refresh when the version rises.
-  const version = oldVersion ? oldVersion.split(".").map((n, i, a) => (i === a.length - 1 ? Number(n) + 1 : n)).join(".") : "1.0.0";
-  await writeFile(path, renderSubscription(version, body));
-  return { changed: true, version, scripts: scripts.length };
+async function buildSubscriptions() {
+  const files = listScripts();
+  const groups = readGroups(await readFile(resolve(root, GROUPS), "utf8"));
+  const errors = groupErrors(groups, files);
+  if (errors.length) throw new Error(errors.join("\n"));
+  const results = [];
+  for (const group of groups) {
+    const scripts = await Promise.all(group.scripts.map(async (file) => ({
+      file, meta: parseMeta(await readFile(resolve(root, file), "utf8")) || [],
+    })));
+    const body = subscriptionBody(group, scripts);
+    const path = resolve(root, group.file);
+    const current = await readFile(path, "utf8").catch(() => null);
+    const oldVersion = current && first(parseMeta(current, "UserSubscribe") || [], "version");
+    if (current && bodyOf(current) === expectedBody(body)) {
+      results.push({ file: group.file, changed: false, version: oldVersion });
+      continue;
+    }
+    // Subscribers only refresh when the version rises.
+    const version = oldVersion ? oldVersion.split(".").map((n, i, a) => (i === a.length - 1 ? Number(n) + 1 : n)).join(".") : "1.0.0";
+    await writeFile(path, renderSubscription(version, body));
+    results.push({ file: group.file, changed: true, version, scripts: scripts.length });
+  }
+  return results;
 }
 
 // ------------------------------------------------------------------ checks
@@ -122,20 +153,32 @@ export function check({ base = "origin/master", head = "HEAD" } = {}) {
     }
   }
 
-  const sub = show(head, SUBSCRIPTION);
-  const expected = subscriptionBody(scripts.map(({ file, source }) => ({ file, meta: parseMeta(source) || [] })));
-  if (!sub) errors.push(`${SUBSCRIPTION}: missing; run npm run build:subscription`);
-  else if (bodyOf(sub) !== expectedBody(expected)) errors.push(`${SUBSCRIPTION}: out of date; run npm run build:subscription`);
+  const groupsText = show(head, GROUPS);
+  const groups = groupsText ? readGroups(groupsText) : [];
+  if (!groupsText) errors.push(`${GROUPS}: missing`);
+  errors.push(...groupErrors(groups, files));
+  const metaOf = Object.fromEntries(scripts.map(({ file, source }) => [file, parseMeta(source) || []]));
+  for (const group of groups) {
+    const sub = show(head, group.file);
+    const expected = subscriptionBody(group, group.scripts.filter((f) => metaOf[f]).map((file) => ({ file, meta: metaOf[file] })));
+    if (!sub) errors.push(`${group.file}: missing; run npm run build:subscription`);
+    else if (bodyOf(sub) !== expectedBody(expected)) errors.push(`${group.file}: out of date; run npm run build:subscription`);
+  }
+  // A subscription file no group owns would keep serving stale scripts.
+  const orphans = (head ? git("ls-tree", "--name-only", head) : "").split("\n")
+    .filter((n) => n.endsWith(".user.sub.js") && !groups.some((g) => g.file === n));
+  for (const file of orphans) errors.push(`${file}: no group in ${GROUPS} owns it; delete it`);
 
   // Managers only install a change whose @version is higher than theirs.
   let compared = 0;
   const baseRev = (() => { try { return git("rev-parse", "--verify", `${base}^{commit}`).trim(); } catch { return null; } })();
   if (!baseRev) errors.push(`base revision "${base}" not found; fetch it first`);
   else {
-    for (const file of [...files, SUBSCRIPTION]) {
+    const subs = groups.map((g) => g.file);
+    for (const file of [...files, ...subs]) {
       const before = show(baseRev, file), after = show(head, file);
       if (before == null || after == null || before === after) continue;
-      const block = file === SUBSCRIPTION ? "UserSubscribe" : "UserScript";
+      const block = subs.includes(file) ? "UserSubscribe" : "UserScript";
       const was = first(parseMeta(before, block) || [], "version"), now = first(parseMeta(after, block) || [], "version");
       compared++;
       if (!was || !now) continue;
@@ -154,7 +197,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const option = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
   try {
     if (command === "build-subscription") {
-      console.log(JSON.stringify(await buildSubscription()));
+      console.log(JSON.stringify(await buildSubscriptions()));
     } else if (command === "check") {
       const result = check({ base: option("--base"), head: option("--head") });
       for (const error of result.errors) console.error(`✗ ${error}`);
