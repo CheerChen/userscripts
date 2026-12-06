@@ -2,6 +2,10 @@
 
 ## GitHub Repo Jump
 
+### v0.2.1 (2026-12-06)
+- Deleted repositories no longer linger for up to 24 hours. Each open shows the cached list and checks the account's repository count with one request; a changed count refetches the list.
+- Opening a repository that turns out to be gone (404) removes it from the cached list and from visit history.
+
 ### v0.2.0 (2026-12-06)
 - User accounts work too: on a user's profile or repository page, `j` lists that user's repositories (read from the profile's repositories tab with the signed-in session, so your own private repositories are included). Previously such pages said "Open a page of an organization first".
 - Pages without an owner fall back to the last organization or user.

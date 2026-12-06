@@ -4,7 +4,7 @@
 // @name:ja      GitHub リポジトリジャンプ
 // @name:zh-CN   GitHub 仓库快速跳转
 // @namespace    https://github.com/CheerChen
-// @version      0.2.0
+// @version      0.2.1
 // @description  Press j on GitHub to fuzzy-search the current organization's or user's repositories and jump to one. Frequently visited repositories rank first.
 // @description:en Press j on GitHub to fuzzy-search the current organization's or user's repositories and jump to one. Frequently visited repositories rank first.
 // @description:ja GitHub で j を押すと、現在の Organization またはユーザーのリポジトリをあいまい検索してすぐに移動できます。よく開くリポジトリが上位に表示されます。
@@ -31,6 +31,10 @@
     // (30 per page); a user's repositories tab only serves HTML, which is parsed.
     // Both run with the user's session, so private repositories and
     // SAML-protected organizations work without a token.
+    // A cached list is shown at once and revalidated on every open: one request
+    // compares the account's repository count, and only a change (or the 24-hour
+    // TTL) refetches the whole list. A repository page that turns out to be 404
+    // removes that repository from the cache.
     const LIST_TTL = 24 * 3600 * 1000;
     const NOT_ORG_TTL = 7 * 24 * 3600 * 1000;
     const MAX_PAGES = 100;
@@ -92,7 +96,10 @@
     let lastRepo = null;
     function trackLocation() {
         const repo = repoOf();
-        if (repo && repo !== lastRepo) recordVisit(repo);
+        if (repo && repo !== lastRepo) {
+            recordVisit(repo);
+            pruneIfGone(repo).catch(() => {});
+        }
         lastRepo = repo;
         const owner = ownerOf();
         if (owner && !isKnownNonOrg(owner)) {
@@ -110,6 +117,24 @@
     }
 
     // ------------------------------------------------------------ repository list
+
+    // A repository page without the repository's own metadata may be a 404 for a
+    // deleted repository. The repository root decides, since a subpage such as
+    // settings is also 404 without permission. Signed-out sessions are skipped:
+    // private repositories are 404 to them.
+    async function pruneIfGone(fullName) {
+        const [owner, name] = fullName.split('/');
+        const has = (list) => list?.repos.some((r) => r.name.toLowerCase() === name);
+        if (!has(GM_getValue(KEY.list(owner), null))) return;
+        const nwo = document.querySelector('meta[name="octolytics-dimension-repository_nwo"]')?.content;
+        if (nwo?.toLowerCase() === fullName || !document.querySelector('meta[name="user-login"]')?.content) return;
+        const res = await fetch(`/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`, { method: 'HEAD', credentials: 'same-origin' });
+        if (res.status !== 404) return;
+        const list = GM_getValue(KEY.list(owner), null);
+        if (has(list)) GM_setValue(KEY.list(owner), { ...list, repos: list.repos.filter((r) => r.name.toLowerCase() !== name) });
+        const visits = GM_getValue(KEY.visits, {});
+        if (visits[fullName]) { delete visits[fullName]; GM_setValue(KEY.visits, visits); }
+    }
 
     function isKnownNonOrg(owner) {
         const at = GM_getValue(KEY.notOrgs, {})[owner.toLowerCase()];
@@ -150,6 +175,9 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const html = await res.text();
         if (!html.includes('id="user-repositories-list"')) throw new Error('Unexpected response');
+        // The profile tab's counter, the same number the account shows itself.
+        const counter = html.match(/data-tab-item="repositories"[^>]*>[\s\S]*?<span title="([\d,]+)"[^>]*class="Counter"/);
+        const total = counter ? Number(counter[1].replace(/,/g, '')) : null;
         const heads = [...html.matchAll(/<li class="([^"]*)"[^>]*itemprop="owns"/g)];
         const repos = heads.map((m, i) => {
             const chunk = html.slice(m.index, heads[i + 1]?.index ?? html.length);
@@ -165,19 +193,21 @@
                 updated: Date.parse(chunk.match(/<relative-time datetime="([^"]+)"/)?.[1] || '') || 0,
             };
         }).filter(Boolean);
-        return { repos, next: /class="next_page"[^>]*rel="next"/.test(html) };
+        return { repos, total, next: /class="next_page"[^>]*rel="next"/.test(html) };
     }
 
     async function fetchUserList(user) {
         const repos = [];
+        let total = null;
         for (let page = 1; page <= MAX_PAGES; page++) {
             const result = await fetchUserPage(user, page);
+            if (page === 1) total = result.total;
             repos.push(...result.repos);
             if (!result.next || !result.repos.length) break;
         }
         const seen = new Set();
         const unique = repos.filter((r) => !seen.has(r.name) && seen.add(r.name));
-        return { at: Date.now(), org: unique[0]?.owner || user, kind: 'user', total: unique.length, repos: unique };
+        return { at: Date.now(), org: unique[0]?.owner || user, kind: 'user', total, repos: unique };
     }
 
     async function fetchList(org) {
@@ -216,14 +246,27 @@
         return list;
     }
 
-    // Returns the cached list at once and refreshes it in the background when stale.
+    // The account's repository count from the first list page; null when unknown.
+    async function fetchTotal(owner, kind) {
+        return kind === 'org' ? (await fetchPage(owner, 1)).repositoryCount : (await fetchUserPage(owner, 1)).total;
+    }
+
+    // A fresh list is kept while the count matches; lists cached without a count
+    // (before v0.2.1) are refetched once.
+    async function revalidate(org, cached) {
+        const total = await fetchTotal(org, cached.kind);
+        return total != null && total === cached.total ? cached : fetchList(org);
+    }
+
+    // Returns the cached list at once, and a promise of the checked or refetched list.
     const inflight = new Map();
     function loadList(org, { force = false } = {}) {
         const cached = GM_getValue(KEY.list(org), null);
         const fresh = cached && Date.now() - cached.at < LIST_TTL;
         let pending = inflight.get(org.toLowerCase());
-        if (!pending && (force || !fresh)) {
-            pending = fetchList(org).finally(() => inflight.delete(org.toLowerCase()));
+        if (!pending) {
+            pending = (force || !fresh ? fetchList(org) : revalidate(org, cached))
+                .finally(() => inflight.delete(org.toLowerCase()));
             inflight.set(org.toLowerCase(), pending);
         }
         return { cached, pending };
@@ -438,7 +481,7 @@
         if (!pending) return;
         pending.then((list) => {
             GM_setValue(KEY.lastOrg, list.org);
-            if (ui !== session) return;
+            if (ui !== session || list === session.data) return;
             session.data = list;
             session.scope.textContent = `${list.org} /`;
             render();
