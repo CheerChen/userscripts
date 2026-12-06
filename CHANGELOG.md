@@ -2,6 +2,10 @@
 
 ## GitHub Repo Jump
 
+### v0.2.0 (2026-12-06)
+- User accounts work too: on a user's profile or repository page, `j` lists that user's repositories (read from the profile's repositories tab with the signed-in session, so your own private repositories are included). Previously such pages said "Open a page of an organization first".
+- Pages without an owner fall back to the last organization or user.
+
 ### v0.1.0 (2026-12-04)
 - Initial release: press `j` on any GitHub page (outside text fields and the network graph) to open a repository switcher scoped to the current organization; pages without an organization use the last one.
 - Loads the organization's full repository list through its repositories page with the signed-in session (private repositories included, no token), caches it for 24 hours and refreshes it in the background; ↻ refreshes on demand.

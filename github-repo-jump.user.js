@@ -4,11 +4,11 @@
 // @name:ja      GitHub リポジトリジャンプ
 // @name:zh-CN   GitHub 仓库快速跳转
 // @namespace    https://github.com/CheerChen
-// @version      0.1.0
-// @description  Press j on GitHub to fuzzy-search the current organization's repositories and jump to one. Frequently visited repositories rank first.
-// @description:en Press j on GitHub to fuzzy-search the current organization's repositories and jump to one. Frequently visited repositories rank first.
-// @description:ja GitHub で j を押すと、現在の Organization のリポジトリをあいまい検索してすぐに移動できます。よく開くリポジトリが上位に表示されます。
-// @description:zh-CN 在 GitHub 按 j，模糊搜索当前组织的仓库并直接跳转；常去的仓库排在前面。
+// @version      0.2.0
+// @description  Press j on GitHub to fuzzy-search the current organization's or user's repositories and jump to one. Frequently visited repositories rank first.
+// @description:en Press j on GitHub to fuzzy-search the current organization's or user's repositories and jump to one. Frequently visited repositories rank first.
+// @description:ja GitHub で j を押すと、現在の Organization またはユーザーのリポジトリをあいまい検索してすぐに移動できます。よく開くリポジトリが上位に表示されます。
+// @description:zh-CN 在 GitHub 按 j，模糊搜索当前组织或用户的仓库并直接跳转；常去的仓库排在前面。
 // @author       cheerchen37
 // @match        https://github.com/*
 // @grant        GM_getValue
@@ -28,14 +28,15 @@
     'use strict';
 
     // The organization's repository list page answers with JSON when asked for it
-    // (30 per page). It runs with the user's session, so private repositories and
+    // (30 per page); a user's repositories tab only serves HTML, which is parsed.
+    // Both run with the user's session, so private repositories and
     // SAML-protected organizations work without a token.
     const LIST_TTL = 24 * 3600 * 1000;
     const NOT_ORG_TTL = 7 * 24 * 3600 * 1000;
     const MAX_PAGES = 100;
     const MAX_RESULTS = 50;
     const VISIT_LIMIT = 1000;
-    const KEY = { list: (org) => `repos:v1:${org.toLowerCase()}`, visits: 'visits:v1', lastOrg: 'lastOrg:v1', notOrgs: 'notOrgs:v1' };
+    const KEY = { list: (org) => `repos:v1:${org.toLowerCase()}`, visits: 'visits:v1', lastOrg: 'lastOrg:v1', notOrgs: 'notOwners:v1' };
 
     // First path segments that are GitHub pages, not accounts.
     const RESERVED = new Set(('about account apps codespaces collections contact copilot customer-stories dashboard discussions ' +
@@ -47,11 +48,11 @@
         const lang = (navigator.language || 'en').toLowerCase();
         const text = {
             en: { placeholder: 'Jump to a repository', loading: 'Loading repositories…', empty: 'No matching repositories',
-                noOrg: 'Open a page of an organization first', failed: 'Could not load repositories', refresh: 'Refresh list' },
+                noOrg: 'Open a page of an organization or user first', failed: 'Could not load repositories', refresh: 'Refresh list' },
             ja: { placeholder: 'リポジトリへ移動', loading: 'リポジトリを読み込み中…', empty: '一致するリポジトリがありません',
-                noOrg: '先に Organization のページを開いてください', failed: 'リポジトリを読み込めませんでした', refresh: '一覧を更新' },
+                noOrg: '先に Organization またはユーザーのページを開いてください', failed: 'リポジトリを読み込めませんでした', refresh: '一覧を更新' },
             zh: { placeholder: '跳转到仓库', loading: '正在加载仓库…', empty: '没有匹配的仓库',
-                noOrg: '请先打开一个组织的页面', failed: '无法加载仓库列表', refresh: '刷新列表' },
+                noOrg: '请先打开一个组织或用户的页面', failed: '无法加载仓库列表', refresh: '刷新列表' },
         };
         return text[lang.slice(0, 2)] || text.en;
     })();
@@ -134,8 +135,61 @@
         return route;
     }
 
+    function decodeEntities(text) {
+        const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+        return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
+            if (e[0] === '#') return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1));
+            return named[e.toLowerCase()] ?? m;
+        });
+    }
+
+    // Parsed with regular expressions: DOMParser is a Trusted Types sink on GitHub.
+    async function fetchUserPage(user, page) {
+        const res = await fetch(`/${encodeURIComponent(user)}?tab=repositories&page=${page}`, { credentials: 'same-origin' });
+        if (res.status === 404) throw new NotAnOrg(user);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const html = await res.text();
+        if (!html.includes('id="user-repositories-list"')) throw new Error('Unexpected response');
+        const heads = [...html.matchAll(/<li class="([^"]*)"[^>]*itemprop="owns"/g)];
+        const repos = heads.map((m, i) => {
+            const chunk = html.slice(m.index, heads[i + 1]?.index ?? html.length);
+            const link = chunk.match(/href="\/([^/"]+)\/([^/"]+)"\s+itemprop="name codeRepository"/);
+            if (!link) return null;
+            const desc = chunk.match(/itemprop="description"[^>]*>([\s\S]*?)<\/p>/);
+            return {
+                name: decodeEntities(link[2]),
+                owner: decodeEntities(link[1]),
+                description: desc ? decodeEntities(desc[1].replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim() : '',
+                topics: [...chunk.matchAll(/title="Topic: ([^"]+)"/g)].map((t) => decodeEntities(t[1])),
+                archived: /(^|\s)archived(\s|$)/.test(m[1]),
+                updated: Date.parse(chunk.match(/<relative-time datetime="([^"]+)"/)?.[1] || '') || 0,
+            };
+        }).filter(Boolean);
+        return { repos, next: /class="next_page"[^>]*rel="next"/.test(html) };
+    }
+
+    async function fetchUserList(user) {
+        const repos = [];
+        for (let page = 1; page <= MAX_PAGES; page++) {
+            const result = await fetchUserPage(user, page);
+            repos.push(...result.repos);
+            if (!result.next || !result.repos.length) break;
+        }
+        const seen = new Set();
+        const unique = repos.filter((r) => !seen.has(r.name) && seen.add(r.name));
+        return { at: Date.now(), org: unique[0]?.owner || user, kind: 'user', total: unique.length, repos: unique };
+    }
+
     async function fetchList(org) {
-        const first = await fetchPage(org, 1);
+        let first;
+        try {
+            first = await fetchPage(org, 1);
+        } catch (error) {
+            if (!(error instanceof NotAnOrg)) throw error;
+            const list = await fetchUserList(org);
+            GM_setValue(KEY.list(org), list);
+            return list;
+        }
         const pages = Math.min(first.pageCount || 1, MAX_PAGES);
         const routes = [first];
         for (let next = 2; next <= pages; next += 4) {
@@ -157,7 +211,7 @@
                 updated: Date.parse(r.lastUpdated?.timestamp || '') || 0,
             });
         }
-        const list = { at: Date.now(), org: first.repositories[0]?.owner || org, total: first.repositoryCount, repos };
+        const list = { at: Date.now(), org: first.repositories[0]?.owner || org, kind: 'org', total: first.repositoryCount, repos };
         GM_setValue(KEY.list(org), list);
         return list;
     }

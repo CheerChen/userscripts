@@ -5,14 +5,17 @@ import { control, root } from "../../tools/scriptcat.mjs";
 import { egoRun, installed } from "./ego-test.mjs";
 
 // Real-page regression for github-repo-jump.user.js. Runs against a public
-// organization by default; pass another organization to test one the browser
-// session can see privately. Output is counts/status only, never repo names.
+// organization and a public user by default; pass another organization to test
+// one the browser session can see privately. The user's list is checked against
+// the public REST API, so pass a user whose repositories are all public to you.
+// Output is counts/status only, never repo names.
 //
-//   npm run test:github -- <ego-space-id> [organization]
+//   npm run test:github -- <ego-space-id> [organization] [user]
 const space = Number(process.argv[2]);
 const org = process.argv[3] || "cli";
+const user = process.argv[4] || "mojombo";
 if (!Number.isInteger(space) || space < 1)
-  throw new Error("Usage: npm run test:github -- <ego-space-id> [organization]");
+  throw new Error("Usage: npm run test:github -- <ego-space-id> [organization] [user]");
 
 const file = "github-repo-jump.user.js";
 const source = await readFile(resolve(root, file), "utf8");
@@ -149,12 +152,12 @@ if (!jump.stillOpen) fail.push("overlay closed after Cmd+Enter");
 if (!jump.afterTop.slice(0, 5).includes(target)) fail.push("just-visited repository not in top 5 after navigation");
 if (jump.afterCount !== start.names.length) fail.push("list lost after navigation");
 
-// 4. Other page types: the hotkey opens everywhere; without an organization in
-// the URL (home, notifications, a user's repository) the last organization is used.
+// 4. Other page types: the hotkey opens everywhere; without an owner in the URL
+// (home, notifications) the last organization is used.
 const pages = await egoRun(step(`
   const page = (await taskSpace(input.space)).page(input.label);
   const out = [];
-  for (const path of ["/", "/notifications", "/" + input.org + "/" + input.target + "/issues", "/" + input.org + "/" + input.target + "/pulls", "/torvalds/linux"]) {
+  for (const path of ["/", "/notifications", "/" + input.org + "/" + input.target + "/issues", "/" + input.org + "/" + input.target + "/pulls"]) {
     await page.goto("https://github.com" + path);
     await page.waitForLoadState();
     await page.waitForTimeout(1000);
@@ -174,6 +177,44 @@ for (const p of pages)
   if (p.state !== "ready" || p.scope.toLowerCase() !== `${org} /`.toLowerCase() || p.count !== start.names.length)
     fail.push("hotkey or organization fallback failed on another page type");
 
+// 5. User accounts: the profile, one of the user's repositories, and then a page
+// without an owner, which now falls back to that user. Compared with the REST API.
+const apiNames = [];
+for (let p = 1; p <= 20; p++) {
+  const res = await fetch(`https://api.github.com/users/${user}/repos?type=owner&per_page=100&page=${p}`,
+    { headers: { accept: "application/vnd.github+json" } });
+  if (!res.ok) throw new Error("REST API HTTP " + res.status);
+  const batch = await res.json();
+  apiNames.push(...batch.map((r) => r.name));
+  if (batch.length < 100) break;
+}
+const userRepo = [...apiNames].sort()[0];
+const users = await egoRun(step(`
+  const page = await (await taskSpace(input.space)).newPage();
+  const out = [];
+  for (const path of ["/" + input.user, "/" + input.user + "/" + input.userRepo, "/"]) {
+    await page.goto("https://github.com" + path);
+    await page.waitForLoadState();
+    await page.waitForTimeout(1000);
+    let result = { state: "missing" };
+    try {
+      await press(page);
+      result = await page.evaluate(() => { const r = document.querySelector('[data-gh-repo-jump="root"]');
+        return { state: r.dataset.state, scope: r.querySelector(".ghrj-scope").textContent, count: Number(r.dataset.count),
+          names: [...r.querySelectorAll(".ghrj-item")].map((a) => a.dataset.repo.split("/")[1]) }; });
+      await page.keyboard.press("Escape");
+    } catch {}
+    out.push(result);
+  }
+  await page.close();
+  return out;
+`), { space, user, userRepo });
+const apiSet = new Set(apiNames.map((n) => n.toLowerCase()));
+for (const u of users)
+  if (u.state !== "ready" || u.scope.toLowerCase() !== `${user} /`.toLowerCase() || u.count !== apiNames.length)
+    fail.push("user account list missing, mis-scoped, or incomplete");
+if (users[0].names?.some((n) => !apiSet.has(n.toLowerCase()))) fail.push("user list contains repositories the user does not own");
+
 if (fail.length) throw new Error("GitHub repo jump check failed: " + [...new Set(fail)].join("; "));
 console.log(JSON.stringify({
   sourceHash: "matched",
@@ -182,4 +223,5 @@ console.log(JSON.stringify({
   acronym: search.acronymRank === -2 ? "skipped (single word)" : `rank ${search.acronymRank + 1}`,
   frecency: "verified", textFieldGuard: "verified", newTab: "verified", navigation: "verified",
   otherPages: pages.length,
+  userRepositories: apiNames.length, userPages: users.length,
 }));
