@@ -55,7 +55,8 @@ npm run test:teams -- <ego-space-id>
 # Title copy from the "…" menu on real Jira and Confluence pages (clipboard).
 npm run test:atlassian -- <ego-space-id>
 
-# PikPak native selection and context menu; mock RPC only, never real downloads.
+# PikPak native selection, context menu and Copy direct link; mock RPC only,
+# never real downloads. Clipboard is guarded and restored (macOS).
 npm run test:pikpak -- <ego-space-id>
 
 # JIS&T DC charts on the real 評価損益照会 page (read-only).

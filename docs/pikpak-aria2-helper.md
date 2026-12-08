@@ -56,6 +56,20 @@ characters are replaced for cross-platform compatibility. RPC settings live in
 userscript-manager storage; legacy settings are copied on first use. Credentials
 and signed links are never written to console logs.
 
+## Copy direct link
+
+**Copy direct link** in the right-click menu copies the same link PikPak's
+**Open with external player → 原画 → 其他** copies, in one step: the original
+quality stream (`medias[]` entry with `is_origin`). Files without one (not a
+video, or not yet processed) copy their `web_content_link` download link
+instead. The entry appears only when every selected item is a file; folders
+get no entry. Several selected files copy one link per line, in the order the
+list shows them. If any link cannot be fetched nothing is copied, and a notice
+lists the failed files with a Retry action. It needs no aria2 settings.
+
+Links are freshly signed on each copy and expire after about 24 hours. They
+are never written to console logs.
+
 Version history is in the [changelog](../CHANGELOG.md#pikpak-aria2-helper).
 
 Run `npm run test:pikpak -- <ego-space-id>` with PikPak and ScriptCat options

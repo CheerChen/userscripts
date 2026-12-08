@@ -11,7 +11,7 @@
 // @name:fr      PikPak Aria2 Assistant
 // @name:de      PikPak Aria2 Helfer
 // @namespace    https://github.com/CheerChen
-// @version      0.3.2
+// @version      0.4.0
 // @description  Send PikPak's native selection to aria2 from the context menu or selection toolbar.
 // @description:en Send PikPak's native selection to aria2 from the context menu or selection toolbar.
 // @description:ja PikPakの選択したファイルを右クリックメニューまたは操作バーからaria2に送信します。
@@ -35,6 +35,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_setClipboard
 // @connect      *
 // @icon         https://www.google.com/s2/favicons?domain=mypikpak.com
 // @license      MIT
@@ -52,6 +53,8 @@
     const zh = navigator.language.startsWith('zh');
     const tr = (cn, en) => zh ? cn : en;
     const label = tr('发送到 aria2', 'Send to aria2');
+    const copyLabel = tr('复制直链', 'Copy direct link');
+    let copying = false, toast = null;
     let busy = false, job = null, panel = null, settings = null, noticeReason = '', scheduled = false;
 
     function node(tag, attrs = {}, text = '') {
@@ -130,7 +133,11 @@
                 headers: { 'Content-Type': 'application/json', ...headers },
                 ...(body ? { data: JSON.stringify(body) } : {}),
                 onload: finish(res => {
-                    if (res.status < 200 || res.status >= 300) return reject(Object.assign(new Error(`HTTP ${res.status}`), { uncertain: !!body }));
+                    if (res.status < 200 || res.status >= 300) {
+                        // PikPak names the reason in an error code (e.g. captcha_invalid); keep it, never the body.
+                        let code = ''; try { code = JSON.parse(res.responseText)?.error; } catch { /* Not JSON. */ }
+                        return reject(Object.assign(new Error(`HTTP ${res.status}` + (typeof code === 'string' && /^[\w.-]{1,64}$/.test(code) ? ` (${code})` : '')), { uncertain: !!body }));
+                    }
                     try { resolve(JSON.parse(res.responseText)); } catch { reject(Object.assign(new Error(tr('响应格式错误', 'Invalid response')), { uncertain: !!body })); }
                 }),
                 onerror: finish(() => reject(Object.assign(new Error(tr('网络错误', 'Network error')), { uncertain: !!body }))),
@@ -258,6 +265,61 @@
             busy = false; reconcile();
             showNotice(tr('没有发送任何任务。', 'No tasks were sent. ') + e.message);
         }
+    }
+    // The link PikPak's external-player dialog copies for 原画 (original quality), as a direct
+    // HTTPS URL. Non-video files have no original media, so their download link is used.
+    function directLink(detail, id) {
+        if (detail.id !== id || !detail.name) throw new Error(tr('文件详情无效', 'Invalid file detail'));
+        const media = Array.isArray(detail.medias) ? detail.medias.find(m => m?.is_origin && m.link?.url) : null;
+        const link = media?.link.url || detail.web_content_link;
+        if (!link || new URL(link).protocol !== 'https:') throw new Error(tr('没有可用的直链', 'No direct link available'));
+        return link;
+    }
+    // Files in the order PikPak shows them; rows outside the rendered list keep selection order.
+    function displayOrder(files) {
+        const rows = [...document.querySelectorAll('li.row[data-file-event][id]')].map(n => n.id);
+        const rank = id => { const i = rows.indexOf(id); return i < 0 ? Infinity : i; };
+        return files.map((f, i) => ({ f, i })).sort((a, b) => rank(a.f.id) - rank(b.f.id) || a.i - b.i).map(x => x.f);
+    }
+    async function copyLinks(files) {
+        if (copying) return;
+        if (!files) {
+            try {
+                files = selection();
+                if (files.some(f => f.kind !== 'drive#file')) throw new Error(tr('只能复制文件的直链', 'Direct links are available for files only'));
+            } catch (e) { return showToast('error', e.message); }
+            files = displayOrder(files);
+        }
+        copying = true; reconcile();
+        showToast('running', tr(`正在获取 ${files.length} 条直链…`, `Fetching ${files.length} direct links…`), 0);
+        const links = [], failures = [];
+        try {
+            for (const f of files) {
+                try { links.push(directLink(await api('/' + encodeURIComponent(f.id)), f.id)); }
+                catch (e) { failures.push(f.name + ': ' + e.message); }
+            }
+            // All or nothing: a partial list would look complete once pasted.
+            if (!failures.length) {
+                GM_setClipboard(links.join('\n'), 'text');
+                return showToast('success', files.length > 1 ? tr(`已复制 ${files.length} 条直链`, `Copied ${files.length} direct links`) : tr('已复制直链', 'Copied direct link'));
+            }
+        } catch (e) { failures.push(e.message); }
+        finally { copying = false; reconcile(); }
+        hideToast();
+        const retry = await messageBox({
+            id: 'pikpak-aria2-copy-error', tone: 'error', title: tr('没有复制直链', 'Nothing was copied'), confirm: tr('重试', 'Retry'),
+            message: tr(`${failures.length} / ${files.length} 个文件无法获取直链：`, `${failures.length} of ${files.length} files have no direct link: `) + failures.join('；'),
+        });
+        if (retry) void copyLinks(files);
+    }
+    function hideToast() { clearTimeout(toast?.timer); toast?.remove(); toast = null; }
+    function showToast(tone, text, duration = 3000) {
+        hideToast();
+        toast = node('div', { id: 'pikpak-aria2-toast', class: 'pah-toast', role: tone === 'error' ? 'alert' : 'status', 'data-pah-tone': tone });
+        if (tone !== 'running') toast.append(icon(tone));
+        toast.append(node('span', {}, text));
+        document.body.append(toast);
+        if (duration) { const current = toast; current.timer = setTimeout(() => { if (toast === current) hideToast(); }, duration); }
     }
     function paint() {
         if (!job) return;
@@ -442,7 +504,7 @@
         for (const attr of from?.attributes || []) if (attr.name.startsWith('data-v-')) to.setAttribute(attr.name, '');
     }
     const glyphs = {
-        send: 'M21 3 9 15M21 3l-5 18-7-6-6-6 18-6Z', close: 'M6 6l12 12M6 18 18 6',
+        send: 'M21 3 9 15M21 3l-5 18-7-6-6-6 18-6Z', link: 'M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1', close: 'M6 6l12 12M6 18 18 6',
         success: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12.5l2.7 2.7L16 9.5',
         error: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.5 9.5l5 5M14.5 9.5l-5 5',
         warning: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5v5.5M12 16.5v.01',
@@ -458,12 +520,12 @@
         svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('aria-hidden', 'true');
         const path = document.createElementNS(svg.namespaceURI, 'path');
         path.setAttribute('d', glyphs[kind]);
-        path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', kind === 'send' ? '1.8' : '2'); path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', ['send', 'link'].includes(kind) ? '1.8' : '2'); path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
         svg.append(path); wrap.append(svg); return wrap;
     }
     function inject(container, kind) {
         const existing = container.querySelector(':scope > [data-pah-send]');
-        if (existing) { if (container.firstElementChild !== existing) container.prepend(existing); return; }
+        if (existing) { if (container.firstElementChild !== existing) container.prepend(existing); return existing; }
         const template = container.querySelector('li:not([data-pah-send])');
         const item = node('li', { 'data-pah-send': kind, 'data-group': 'aria2', class: 'aria2-helper-button' }); scope(template, item);
         const link = node('a', { href: '#', role: 'button', title: label, 'aria-label': label, class: 'pp-link-button' }); scope(template?.querySelector('a'), link);
@@ -480,6 +542,33 @@
         item.addEventListener('pointerdown', e => e.stopPropagation());
         item.addEventListener('mousedown', e => e.stopPropagation());
         item.append(link); container.prepend(item);
+        return item;
+    }
+    // Shown only while every selected item is a file; placed right after the send entry.
+    function injectCopy(container, send) {
+        let item = container.querySelector(':scope > [data-pah-copy]');
+        let files = false;
+        try { files = selection().every(f => f.kind === 'drive#file'); } catch { /* No usable selection: no entry. */ }
+        if (!files) { item?.remove(); return; }
+        if (!item) {
+            const template = container.querySelector('li:not([data-pah-send]):not([data-pah-copy])');
+            item = node('li', { 'data-pah-copy': '', 'data-group': 'aria2', class: 'aria2-helper-button' }); scope(template, item);
+            const link = node('a', { href: '#', role: 'button', class: 'pp-link-button' }); scope(template?.querySelector('a'), link);
+            link.append(icon('link', template?.querySelector('.pp-icon')));
+            const text = node('span', { class: 'pah-send-label' }, copyLabel); scope(template?.querySelector('a>span:last-child'), text); link.append(text);
+            const activate = () => {
+                void copyLinks();
+                setTimeout(() => { for (const e of [new PointerEvent('pointerdown', { bubbles: true }), new MouseEvent('click', { bubbles: true })]) document.body.dispatchEvent(e); });
+            };
+            link.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); activate(); });
+            link.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); activate(); } });
+            item.addEventListener('pointerdown', e => e.stopPropagation());
+            item.addEventListener('mousedown', e => e.stopPropagation());
+            item.append(link);
+        }
+        if (send.nextElementSibling !== item) send.after(item);
+        const a = item.querySelector('a'), text = copying ? tr('正在获取直链…', 'Fetching direct links…') : copyLabel;
+        a.setAttribute('aria-disabled', String(copying)); a.setAttribute('aria-label', text); a.setAttribute('title', text);
     }
     function injectSettings(container) {
         if (container.querySelector('[data-pah-config]')) return;
@@ -496,10 +585,10 @@
     function reconcile() {
         const supported = location.pathname.startsWith('/drive/') && !/\/trash(?:\/|$)/.test(location.pathname);
         document.querySelectorAll('.menu-popover > .menu').forEach(injectSettings);
-        if (!supported) { document.querySelectorAll('[data-pah-send]').forEach(n => n.remove()); return; }
+        if (!supported) { document.querySelectorAll('[data-pah-send],[data-pah-copy]').forEach(n => n.remove()); return; }
         document.querySelectorAll('.file-explorer-operation-box .file-operations').forEach(el => inject(el, 'toolbar'));
         // Vue teleports the file menu to body; it is not under .menu-box.
-        document.querySelectorAll('.context-menu.show:not(.transfer-context-menu):has(li[data-group])').forEach(el => inject(el, 'context'));
+        document.querySelectorAll('.context-menu.show:not(.transfer-context-menu):has(li[data-group])').forEach(el => injectCopy(el, inject(el, 'context')));
         document.querySelectorAll('[data-pah-send] a').forEach(a => {
             a.setAttribute('aria-disabled', String(busy));
             const text = busy ? tr('正在检查或发送…', 'Checking or sending…') : label;
@@ -515,7 +604,8 @@
     style.textContent = `
         .pah-card{position:fixed;right:20px;bottom:20px;z-index:10000;width:min(390px,calc(100vw - 40px));max-height:65vh;overflow:auto;padding:18px;border:1px solid #8885;border-radius:12px;box-shadow:0 8px 30px #0003;background:var(--el-bg-color,#fff);color:var(--color-primary-text,#222);font:14px/1.5 system-ui}.pah-card p{margin:10px 0}.pah-card-title{display:flex;align-items:center;gap:8px}.pah-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pah-actions button{padding:7px 12px;border:1px solid #8886;border-radius:6px;cursor:pointer;background:transparent;color:inherit}.pah-card details li{overflow-wrap:anywhere}
         .aria2-helper-button>a{cursor:pointer;white-space:nowrap}.aria2-helper-button>a[aria-disabled=true]{opacity:.5;cursor:wait}
-        .context-menu [data-pah-send=context]{position:relative;border-radius:4px;padding:0 10px;margin-bottom:8px}.context-menu [data-pah-send=context]::after{content:"";position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--el-border-color-light,#e3e7eb)}.context-menu [data-pah-send=context]:hover{background:var(--color-hover,#f2f3f4)}.context-menu [data-pah-send=context]>a{display:flex;height:44px;justify-content:flex-start}.pah-send-label{margin-left:12px;text-align:left}
+        .context-menu [data-group=aria2]{position:relative;border-radius:4px;padding:0 10px}.context-menu [data-group=aria2]:not(:has(+[data-group=aria2])){margin-bottom:8px}.context-menu [data-group=aria2]:not(:has(+[data-group=aria2]))::after{content:"";position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--el-border-color-light,#e3e7eb)}.context-menu [data-group=aria2]:hover{background:var(--color-hover,#f2f3f4)}.context-menu [data-group=aria2]>a{display:flex;height:44px;justify-content:flex-start}.pah-send-label{margin-left:12px;text-align:left}
+        .pah-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:10004;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 40px);padding:11px 16px;border-radius:8px;box-shadow:0 4px 16px #0000001a;background:var(--el-bg-color,#fff);color:var(--color-primary-text,#000);font:14px/20px system-ui;overflow-wrap:anywhere}
         .file-explorer-operation-box [data-pah-send=toolbar] .pp-icon{display:flex;width:24px;height:24px}.file-explorer-operation-box [data-pah-send=toolbar]>a{width:24px;height:24px}
         #pikpak-aria2-settings,.pah-message{position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.6);font:14px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--color-primary-text,#000)}
         #pikpak-aria2-settings .el-overlay-dialog{position:fixed;inset:0;overflow:auto}

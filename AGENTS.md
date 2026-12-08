@@ -54,8 +54,10 @@
   These do not replace browser tests for other scripts.
 - `npm run test:pikpak -- <space-id>`: native PikPak context menu and selection
   toolbar against a temporary loopback mock RPC, plus public-data pagination,
-  nested paths, snapshot isolation, retry/cancel, and adapter failure checks.
-  It restores RPC settings, never starts real downloads, and uninstalls its fixture.
+  nested paths, snapshot isolation, retry/cancel, and adapter failure checks,
+  plus Copy direct link (real link matched by fid, order, folder hiding,
+  all-or-nothing). Requires macOS for the clipboard guard. It restores RPC
+  settings, never starts real downloads, and uninstalls its fixture.
 - `npm run test:jis -- <space-id>`: JIS&T DC 評価損益照会 charts. Checks every
   mapped plan fund's NAV CSV against the site's latest NAV, charts against
   independently fetched trades, tooltip, zoom buttons, and session
