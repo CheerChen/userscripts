@@ -1,5 +1,5 @@
 // ==UserSubscribe==
-// @version      1.0.0
+// @version      1.0.1
 // @name         CheerChen userscripts (work)
 // @description  Installs and updates the work userscripts in this repository.
 // @author       cheerchen37
@@ -10,6 +10,7 @@
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/chatgpt-conversation-depth.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/confluence-jira-title-copy.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/github-repo-jump.user.js
+// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/jira-frequent-epics.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/jis-dc-trade-chart.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/manebi-learning-helper.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/recoru-work-clock.user.js

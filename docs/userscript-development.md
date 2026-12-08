@@ -67,6 +67,9 @@ npm run test:tokaitokyo -- <ego-space-id>
 
 # GitHub repo jump; optional organization and user (defaults: small public ones).
 npm run test:github -- <ego-space-id> [organization] [user]
+
+# Jira epic pickers ranked by your usage (read-only; picks nothing).
+npm run test:jira-epics -- <ego-space-id>
 ```
 
 Use local edit → sync → installed-source verification → document reload →

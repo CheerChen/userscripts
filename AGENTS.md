@@ -68,6 +68,12 @@
   privately): full list against an independent fetch, exact/typo/acronym
   ranking, visit ranking, text-field guard, new-tab and same-tab jumps, other
   page types, and a public user's list against the REST API.
+- `npm run test:jira-epics -- <space-id>`: Jira frequent epics. Backlog
+  "+ Epic" dropdown and issue breadcrumb parent switcher top ten against an
+  independently computed usage ranking, hook and cache checks, and the
+  show-all modal's search. Read-only (closes every picker without choosing);
+  needs a logged-in Jira page in the space, plus a backlog card without an
+  epic for the backlog step (otherwise reported as skipped).
 - Keep runnable bridge utilities in `tools/`, browser tests and fixtures in
   `tests/browser/`, and detailed instructions in `docs/`. Root README should
   link to the manual rather than duplicate it.

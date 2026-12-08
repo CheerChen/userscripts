@@ -1,5 +1,14 @@
 # Changelog
 
+## Jira Frequent Epics
+
+### v0.1.0 (2026-12-08)
+- Initial release: the backlog "+ Epic" dropdown and the issue breadcrumb parent switcher list the epics you use most first, and show ten of them instead of five. Jira's own "Recent" list is the project's five newest open epics, unrelated to what you use.
+- Order: how many of your issues (assignee or reporter, created in the last 365 days) sit under each epic; then, for ties and epics you never used, how many of the project's issues from the last 90 days do; then Jira's order. Counted once a day with your session and cached in the browser.
+- Only the order and the length change: Jira still renders the options and sets the parent itself. The "show all" search is left alone.
+
+---
+
 ## GitHub Repo Jump
 
 ### v0.2.1 (2026-12-06)

@@ -14,6 +14,7 @@
     "test:jis": "node tests/browser/jis-dc-test.mjs",
     "test:tokaitokyo": "node tests/browser/tokaitokyo-test.mjs",
     "test:github": "node tests/browser/github-jump-test.mjs",
+    "test:jira-epics": "node tests/browser/jira-epics-test.mjs",
     "test:smoke": "npm --prefix tests test",
     "check": "node tools/userscripts.mjs check",
     "build:subscription": "node tools/userscripts.mjs build-subscription",
