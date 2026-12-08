@@ -91,7 +91,10 @@ async function configure(label, value) {
     if(!ui.modal||!ui.nativeStyle||ui.toolbarSettings||!ui.iconOnly||!ui.centered||!ui.fullTab||ui.activeTab!=='rgb(48, 110, 255)')throw new Error('Settings/toolbar UI regression '+JSON.stringify(ui));
     for(const [key,text] of Object.entries(value)) await p.fill('loc=css:#pikpak-aria2-settings input[name='+key+']',text);
     await p.click('loc=css:#pikpak-aria2-settings [data-pah-test]');
-    await p.waitForFunction(()=>/连接成功|Connected/.test(document.querySelector('[data-pah-settings-feedback]')?.textContent),undefined,{timeout:10000});
+    // Wait for any outcome, so a failed test reports its message instead of a bare timeout.
+    await p.waitForFunction(()=>{const f=document.querySelector('[data-pah-settings-feedback]');return /连接成功|Connected/.test(f?.textContent)||f?.getAttribute('role')==='alert';},undefined,{timeout:10000}).catch(()=>{});
+    const feedback=await p.evaluate(()=>document.querySelector('[data-pah-settings-feedback]')?.textContent||'no feedback');
+    if(!/连接成功|Connected/.test(feedback))throw new Error('Connection test did not succeed: '+feedback);
     await p.click('loc=css:#pikpak-aria2-settings button[type=submit]');
     return original;
   },{space,label,value});
@@ -142,7 +145,7 @@ async function fixtureCopy(ids, click=true) {
     await p.waitForSelector('loc=css:[data-pah-send=context] a');
     await p.waitForTimeout(300); // Two reconcile passes: the copy entry follows the selection.
     const ui=await p.evaluate(()=>{const c=document.querySelector('.context-menu.show [data-pah-copy]');return {copy:!!c,afterSend:c?.previousElementSibling?.matches('[data-pah-send]')??null,separatorOnCopy:c?getComputedStyle(c,'::after').height:null,sendSeparator:getComputedStyle(document.querySelector('[data-pah-send=context]'),'::after').height};});
-    if(ui.copy&&click){await p.click('loc=css:[data-pah-copy] a');await p.waitForFunction(()=>!document.querySelector('.context-menu.show'),undefined,{timeout:3000});}
+    if(ui.copy&&click){await p.click('loc=css:[data-pah-copy=context] a');await p.waitForFunction(()=>!document.querySelector('.context-menu.show'),undefined,{timeout:3000});}
     else await p.evaluate(()=>document.querySelector('.context-menu').classList.remove('show'));
     return ui;
   },{space,label:fixturePage,ids,click});
@@ -247,35 +250,57 @@ try {
   await confirmSend(real.label,true,2);
   await done(real.label,{sent:2,failed:0},'success');assert.equal(records.length,2);
 
-  // Real Copy direct link: compare with an independent detail request, without printing links.
-  await clearClipboardForTest();
-  const expected=await egoRun(async ({space,label})=>{
-    const p=(await taskSpace(space)).page(label);
-    await p.press('loc=css:body','Escape');
-    await p.evaluate(()=>document.querySelector('[data-pah-close]')?.click());
-    await p.click('loc=css:li.row[data-file-event]:not(.folder) >> nth=0',{button:'right'});
-    await p.waitForSelector('loc=css:[data-pah-copy] a');
-    const id=await p.evaluate(()=>document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('file').selectedIds[0]);
-    await p.click('loc=css:[data-pah-copy] a');
-    await p.waitForFunction(()=>!document.querySelector('.context-menu.show'),undefined,{timeout:3000});
-    return p.evaluate(async id=>{
-      let token='',captcha='';
-      for(const k of Object.keys(localStorage)){let v;try{v=JSON.parse(localStorage[k]);}catch{continue;}
-        if(k.startsWith('credentials')&&v?.access_token)token=v.token_type+' '+v.access_token;
-        if(k.startsWith('captcha')&&v?.captcha_token)captcha=v.captcha_token;}
-      let device=localStorage.getItem('deviceid')||'';if(device.includes('.'))device=device.split('.')[1]?.substring(0,32)||device;
-      const d=await (await fetch('https://api-drive.mypikpak.com/drive/v1/files/'+id,{headers:{Authorization:token,'x-device-id':device,'x-captcha-token':captcha}})).json();
-      const origin=(d.medias||[]).find(m=>m.is_origin&&m.link?.url);
-      const u=new URL(origin?origin.link.url:d.web_content_link);
-      return {kind:origin?'original':'download',fid:u.searchParams.get('fid'),category:u.searchParams.get('category')};
-    },id);
-  },{space,label:real.label});
-  const copiedLink=new URL(await clipboardChanged(sentinel));
-  assert.equal(copiedLink.protocol,'https:');
-  assert.ok(expected.fid,'Independent detail link has no fid');
-  assert.equal(copiedLink.searchParams.get('fid'),expected.fid,'Copied link is for another file');
-  assert.equal(copiedLink.searchParams.get('category'),expected.category,'Copied link is not the expected quality');
-  real.copy=expected.kind;
+  // Real Copy direct link from the menu (one file) and the toolbar (two files): compare each line
+  // with an independent detail request, in list order, without printing links.
+  real.copy={};
+  for(const entry of ['context','toolbar']){
+    await clearClipboardForTest();
+    const expected=await egoRun(async ({space,label,entry})=>{
+      const p=(await taskSpace(space)).page(label);
+      await p.press('loc=css:body','Escape');
+      await p.evaluate(()=>document.querySelector('[data-pah-close]')?.click());
+      if(entry==='context'){
+        await p.click('loc=css:li.row[data-file-event]:not(.folder) >> nth=0',{button:'right'});
+        await p.waitForSelector('loc=css:[data-pah-copy=context] a');
+      } else {
+        await p.click('loc=css:li.row[data-file-event]:not(.folder) >> nth=1');
+        await p.keyboard.down('Meta');try{await p.click('loc=css:li.row[data-file-event]:not(.folder) >> nth=0');}finally{await p.keyboard.up('Meta');}
+        await p.waitForFunction(()=>document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('file').selectedIds.length===2,undefined,{timeout:5000});
+        await p.waitForSelector('loc=css:[data-pah-copy=toolbar] a');
+        const order=await p.evaluate(()=>[...document.querySelector('.file-explorer-operation-box .file-operations').children].slice(0,2).map(n=>n.dataset.pahSend||(n.hasAttribute('data-pah-copy')?'copy':'native')));
+        if(order.join()!=='toolbar,copy')throw new Error('Toolbar copy entry is not right after send '+order);
+      }
+      // Lines follow the list, not the click order (the toolbar case selects the second file first).
+      const ids=await p.evaluate(()=>{const sel=document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('file').selectedIds;return [...document.querySelectorAll('li.row[data-file-event][id]')].map(n=>n.id).filter(id=>sel.includes(id));});
+      await p.click('loc=css:[data-pah-copy='+entry+'] a');
+      if(entry==='context')await p.waitForFunction(()=>!document.querySelector('.context-menu.show'),undefined,{timeout:3000});
+      return p.evaluate(async ids=>{
+        let token='',captcha='';
+        for(const k of Object.keys(localStorage)){let v;try{v=JSON.parse(localStorage[k]);}catch{continue;}
+          if(k.startsWith('credentials')&&v?.access_token)token=v.token_type+' '+v.access_token;
+          if(k.startsWith('captcha')&&v?.captcha_token)captcha=v.captcha_token;}
+        let device=localStorage.getItem('deviceid')||'';if(device.includes('.'))device=device.split('.')[1]?.substring(0,32)||device;
+        const out=[];
+        for(const id of ids){
+          const d=await (await fetch('https://api-drive.mypikpak.com/drive/v1/files/'+id,{headers:{Authorization:token,'x-device-id':device,'x-captcha-token':captcha}})).json();
+          const origin=(d.medias||[]).find(m=>m.is_origin&&m.link?.url);
+          const u=new URL(origin?origin.link.url:d.web_content_link);
+          out.push({kind:origin?'original':'download',fid:u.searchParams.get('fid'),category:u.searchParams.get('category')});
+        }
+        return out;
+      },ids);
+    },{space,label:real.label,entry});
+    const lines=(await clipboardChanged(sentinel)).split('\n').map(line=>new URL(line));
+    assert.equal(lines.length,entry==='context'?1:2,'Copied line count');
+    assert.equal(expected.length,lines.length);
+    lines.forEach((link,i)=>{
+      assert.equal(link.protocol,'https:');
+      assert.ok(expected[i].fid,'Independent detail link has no fid');
+      assert.equal(link.searchParams.get('fid'),expected[i].fid,'Copied link is for another file or out of order');
+      assert.equal(link.searchParams.get('category'),expected[i].category,'Copied link is not the expected quality');
+    });
+    real.copy[entry]=expected.map(e=>e.kind).join('+');
+  }
 
   const fixtureSource=source.replace(/^\/\/ @name(?::[^\s]+)?\s+.*$/gm,'// @name         '+fixtureName)
     .replace(/^\/\/ @match\s+.*\n/gm,'')
@@ -344,6 +369,21 @@ try {
   detailFailure='';
   await egoRun(async ({space,label})=>{const p=(await taskSpace(space)).page(label);await p.click('loc=css:#pikpak-aria2-copy-error [data-pah-dialog-confirm]');return true;},{space,label:fixturePage});
   assert.equal(await clipboardChanged(sentinel),'https://origin.example.test/f-one\nhttps://downloads.example.test/f-two');
+  // Toolbar: icon right after the paper plane for file-only selections, gone for folders.
+  await clearClipboardForTest();
+  const bar=await egoRun(async ({space,label})=>{
+    const p=(await taskSpace(space)).page(label);
+    const state=()=>p.evaluate(()=>{const c=document.querySelector('[data-pah-copy=toolbar]');return {copy:!!c,afterSend:c?.previousElementSibling?.matches('[data-pah-send=toolbar]')??null,iconOnly:!!c?.querySelector('svg')&&!c.textContent.trim()};});
+    await p.evaluate(()=>window.fixtureSelect(['d-root','f-one']));await p.waitForTimeout(1200);
+    const folder=await state();
+    await p.evaluate(()=>window.fixtureSelect(['f-two','f-one']));
+    await p.waitForSelector('loc=css:[data-pah-copy=toolbar] a',{timeout:3000});
+    const files=await state();
+    await p.click('loc=css:[data-pah-copy=toolbar] a');
+    return {folder,files};
+  },{space,label:fixturePage});
+  assert.deepEqual(bar,{folder:{copy:false,afterSend:null,iconOnly:false},files:{copy:true,afterSend:true,iconOnly:true}},'Toolbar copy entry '+JSON.stringify(bar));
+  assert.equal(await clipboardChanged(sentinel),'https://origin.example.test/f-one\nhttps://downloads.example.test/f-two');
 
   // Pinia adapter failure is closed: no fallback to visible/all directory items.
   records.length=0;
@@ -384,7 +424,7 @@ try {
   await fixtureSelection(['f-one']);
   await egoRun(async ({space,label})=>{const p=(await taskSpace(space)).page(label);await p.waitForSelector('loc=css:#pikpak-aria2-notice [role=alertdialog]');await p.press('loc=css:#pikpak-aria2-notice [data-pah-dialog-confirm]','Escape');await p.waitForFunction(()=>!document.querySelector('#pikpak-aria2-notice')&&!document.querySelector('#pikpak-aria2-settings'));return true;},{space,label:fixturePage});
   assert.equal(records.length,0);
-  console.log(JSON.stringify({sourceHash:'matched',real:{copyDirectLink:'verified ('+real.copy+' link, fid/category match)',contextTarget:'verified',multiSelection:'verified',menuGrouping:'verified',leadingEntries:'verified',menuCloses:'verified',multiConfirm:'verified',resultIcons:'verified',nativeHover:'verified',iconToolbar:'verified',gearSettings:'verified',nativeStyleModal:'verified',centeredModal:'verified',rpc:'loopback mock only'},synthetic:{pagination:'verified',nestedPaths:'verified',deduplication:'verified',offscreenSelection:'verified',snapshot:'verified',retry:'verified',scanFailure:'verified',cancellation:'verified',adapterFailure:'verified',remount:'verified',connectionGate:'verified',refusalNotice:'verified',changedSettingsGate:'verified',copyOrder:'verified',copyFolderHidden:'verified',copyAllOrNothing:'verified',copyRetry:'verified'},clipboard:'restored by guard'}));
+  console.log(JSON.stringify({sourceHash:'matched',real:{copyDirectLink:'verified (menu '+real.copy.context+', toolbar '+real.copy.toolbar+'; fid/category/order match)',contextTarget:'verified',multiSelection:'verified',menuGrouping:'verified',leadingEntries:'verified',menuCloses:'verified',multiConfirm:'verified',resultIcons:'verified',nativeHover:'verified',iconToolbar:'verified',gearSettings:'verified',nativeStyleModal:'verified',centeredModal:'verified',rpc:'loopback mock only'},synthetic:{pagination:'verified',nestedPaths:'verified',deduplication:'verified',offscreenSelection:'verified',snapshot:'verified',retry:'verified',scanFailure:'verified',cancellation:'verified',adapterFailure:'verified',remount:'verified',connectionGate:'verified',refusalNotice:'verified',changedSettingsGate:'verified',copyOrder:'verified',copyFolderHidden:'verified',copyAllOrNothing:'verified',copyRetry:'verified',copyToolbar:'verified'},clipboard:'restored by guard'}));
 } catch(error) {
   testError=error;
   throw error;

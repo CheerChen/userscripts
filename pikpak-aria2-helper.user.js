@@ -11,7 +11,7 @@
 // @name:fr      PikPak Aria2 Assistant
 // @name:de      PikPak Aria2 Helfer
 // @namespace    https://github.com/CheerChen
-// @version      0.4.0
+// @version      0.4.1
 // @description  Send PikPak's native selection to aria2 from the context menu or selection toolbar.
 // @description:en Send PikPak's native selection to aria2 from the context menu or selection toolbar.
 // @description:ja PikPakの選択したファイルを右クリックメニューまたは操作バーからaria2に送信します。
@@ -545,20 +545,20 @@
         return item;
     }
     // Shown only while every selected item is a file; placed right after the send entry.
-    function injectCopy(container, send) {
+    function injectCopy(container, send, kind) {
         let item = container.querySelector(':scope > [data-pah-copy]');
         let files = false;
         try { files = selection().every(f => f.kind === 'drive#file'); } catch { /* No usable selection: no entry. */ }
         if (!files) { item?.remove(); return; }
         if (!item) {
             const template = container.querySelector('li:not([data-pah-send]):not([data-pah-copy])');
-            item = node('li', { 'data-pah-copy': '', 'data-group': 'aria2', class: 'aria2-helper-button' }); scope(template, item);
+            item = node('li', { 'data-pah-copy': kind, 'data-group': 'aria2', class: 'aria2-helper-button' }); scope(template, item);
             const link = node('a', { href: '#', role: 'button', class: 'pp-link-button' }); scope(template?.querySelector('a'), link);
             link.append(icon('link', template?.querySelector('.pp-icon')));
-            const text = node('span', { class: 'pah-send-label' }, copyLabel); scope(template?.querySelector('a>span:last-child'), text); link.append(text);
+            if (kind === 'context') { const text = node('span', { class: 'pah-send-label' }, copyLabel); scope(template?.querySelector('a>span:last-child'), text); link.append(text); }
             const activate = () => {
                 void copyLinks();
-                setTimeout(() => { for (const e of [new PointerEvent('pointerdown', { bubbles: true }), new MouseEvent('click', { bubbles: true })]) document.body.dispatchEvent(e); });
+                if (kind === 'context') setTimeout(() => { for (const e of [new PointerEvent('pointerdown', { bubbles: true }), new MouseEvent('click', { bubbles: true })]) document.body.dispatchEvent(e); });
             };
             link.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); activate(); });
             link.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); activate(); } });
@@ -586,9 +586,9 @@
         const supported = location.pathname.startsWith('/drive/') && !/\/trash(?:\/|$)/.test(location.pathname);
         document.querySelectorAll('.menu-popover > .menu').forEach(injectSettings);
         if (!supported) { document.querySelectorAll('[data-pah-send],[data-pah-copy]').forEach(n => n.remove()); return; }
-        document.querySelectorAll('.file-explorer-operation-box .file-operations').forEach(el => inject(el, 'toolbar'));
+        document.querySelectorAll('.file-explorer-operation-box .file-operations').forEach(el => injectCopy(el, inject(el, 'toolbar'), 'toolbar'));
         // Vue teleports the file menu to body; it is not under .menu-box.
-        document.querySelectorAll('.context-menu.show:not(.transfer-context-menu):has(li[data-group])').forEach(el => injectCopy(el, inject(el, 'context')));
+        document.querySelectorAll('.context-menu.show:not(.transfer-context-menu):has(li[data-group])').forEach(el => injectCopy(el, inject(el, 'context'), 'context'));
         document.querySelectorAll('[data-pah-send] a').forEach(a => {
             a.setAttribute('aria-disabled', String(busy));
             const text = busy ? tr('正在检查或发送…', 'Checking or sending…') : label;
@@ -606,7 +606,7 @@
         .aria2-helper-button>a{cursor:pointer;white-space:nowrap}.aria2-helper-button>a[aria-disabled=true]{opacity:.5;cursor:wait}
         .context-menu [data-group=aria2]{position:relative;border-radius:4px;padding:0 10px}.context-menu [data-group=aria2]:not(:has(+[data-group=aria2])){margin-bottom:8px}.context-menu [data-group=aria2]:not(:has(+[data-group=aria2]))::after{content:"";position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--el-border-color-light,#e3e7eb)}.context-menu [data-group=aria2]:hover{background:var(--color-hover,#f2f3f4)}.context-menu [data-group=aria2]>a{display:flex;height:44px;justify-content:flex-start}.pah-send-label{margin-left:12px;text-align:left}
         .pah-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:10004;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 40px);padding:11px 16px;border-radius:8px;box-shadow:0 4px 16px #0000001a;background:var(--el-bg-color,#fff);color:var(--color-primary-text,#000);font:14px/20px system-ui;overflow-wrap:anywhere}
-        .file-explorer-operation-box [data-pah-send=toolbar] .pp-icon{display:flex;width:24px;height:24px}.file-explorer-operation-box [data-pah-send=toolbar]>a{width:24px;height:24px}
+        .file-explorer-operation-box :is([data-pah-send=toolbar],[data-pah-copy=toolbar]) .pp-icon{display:flex;width:24px;height:24px}.file-explorer-operation-box :is([data-pah-send=toolbar],[data-pah-copy=toolbar])>a{width:24px;height:24px}
         #pikpak-aria2-settings,.pah-message{position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.6);font:14px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--color-primary-text,#000)}
         #pikpak-aria2-settings .el-overlay-dialog{position:fixed;inset:0;overflow:auto}
         #pikpak-aria2-settings .pah-settings-dialog{position:relative;top:50%;transform:translateY(-50%);margin:0 auto;padding:0;width:960px;max-width:calc(100% - 24px);height:640px;max-height:95%;border-radius:16px;box-shadow:0 4px 16px #0000001a;background:var(--el-bg-color,#fff);overflow:hidden}

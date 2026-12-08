@@ -14,8 +14,8 @@
    items, with a success, warning (stopped/unconfirmed), or error icon.
    "Submitted" means aria2 accepted the task, not that the download finished.
 
-The selected-items toolbar shows only a send icon (paper plane) as its first
-entry; settings are not mixed into file operations. The context menu has a
+The selected-items toolbar starts with a send icon (paper plane), followed by
+the Copy direct link icon for file-only selections; settings are not mixed into file operations. The context menu has a
 separate leading aria2 group with the same hover treatment as native items, and
 choosing it closes the menu like a native item while keeping the selection.
 Settings open in a modal using PikPak's two-column settings layout, centering,
@@ -58,12 +58,13 @@ and signed links are never written to console logs.
 
 ## Copy direct link
 
-**Copy direct link** in the right-click menu copies the same link PikPak's
+**Copy direct link** in the right-click menu, or the link icon after the paper
+plane in the selected-items toolbar, copies the same link PikPak's
 **Open with external player → 原画 → 其他** copies, in one step: the original
 quality stream (`medias[]` entry with `is_origin`). Files without one (not a
 video, or not yet processed) copy their `web_content_link` download link
-instead. The entry appears only when every selected item is a file; folders
-get no entry. Several selected files copy one link per line, in the order the
+instead. Both entries appear only when every selected item is a file;
+folders get no entry. Several selected files copy one link per line, in the order the
 list shows them. If any link cannot be fetched nothing is copied, and a notice
 lists the failed files with a Retry action. It needs no aria2 settings.
 
