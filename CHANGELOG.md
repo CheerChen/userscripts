@@ -54,6 +54,11 @@
 
 ## Confluence Jira Title Copy
 
+### v0.10.0 (2026-12-08)
+- The copy actions moved from buttons under the title to the top of the page's own "…" menu: the Jira issue menu (full page, side panel) and the Confluence page menu. They are tinted blue to stand apart from Jira's own items and labelled in the page language (Japanese, Chinese, English).
+- Nothing is mounted until that menu opens, so page re-renders no longer leave the entry missing or misplaced. The whole-page observer and URL polling are gone.
+- A toast confirms the copy. Titles inside iframes are no longer handled.
+
 ### v0.9.0 (2026-10-01)
 - Resolve the current visible title and canonical page/issue URL at copy time; escape Markdown brackets and preserve the filename shortcut.
 - Remount after SPA title/header replacement, handle readable same-origin/srcdoc frames, and keep matched cross-origin Atlassian frames independent.

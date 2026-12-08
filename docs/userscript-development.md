@@ -52,8 +52,7 @@ npm run test:teams:entries -- <ego-space-id>
 # Legacy SharePoint transcript iframe in the current Teams recap.
 npm run test:teams -- <ego-space-id>
 
-# Another production userscript: real Jira/linked Confluence clipboard checks,
-# plus synthetic SPA, remount, same-origin/srcdoc and cross-site iframe cases.
+# Title copy from the "…" menu on real Jira and Confluence pages (clipboard).
 npm run test:atlassian -- <ego-space-id>
 
 # PikPak native selection and context menu; mock RPC only, never real downloads.
@@ -104,12 +103,12 @@ and status, not meeting content. Tests do not finish the task space themselves;
 the calling agent must hand it back according to Ego's skill when done.
 
 The Atlassian regression installs and hashes the actual title-copy userscript,
-copies from the authenticated Jira issue, follows a different read-only issue
-link, and tests a linked Confluence page when one is available. It restores the
-original Jira URL afterward and never edits business content. It also installs
-a generated copy of the same source (only fixture metadata differs) through
-ScriptCat for public-data SPA, remount, nested frame, srcdoc, and cross-site
-tests. These synthetic cases supplement rather than replace authenticated tests.
+then copies through the "…" menu on one of your Jira issues (both formats), on
+an issue opened in the backlog side panel, and on a recently modified
+Confluence page. Expected titles come from the REST APIs, not from the page. It
+also checks that the entry is the menu's first group, tinted, labelled in the
+page language, and confirmed by a toast. It restores the original URL afterward
+and never edits business content.
 
 The PikPak regression reuses the bridge, Ego runner, installed-source hash check,
 and guarded fixture removal. It sends from the real context menu and native
