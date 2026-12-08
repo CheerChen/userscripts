@@ -183,6 +183,10 @@
 
 ## PikPak Aria2 Helper
 
+### v0.4.0 (2026-12-08)
+- Add **Copy direct link** to the right-click menu: one click copies the original-quality link that PikPak's external-player dialog gives (falling back to the download link for non-video files). Shown only when every selected item is a file; several files copy one link per line, and nothing is copied if any link fails.
+- PikPak request failures now show PikPak's error code next to the HTTP status (for example `HTTP 400 (captcha_invalid)`).
+
 ### v0.3.2 (2026-12-02)
 - Add @updateURL so installed copies follow updates from this repository.
 

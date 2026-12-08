@@ -9,7 +9,8 @@ Personal userscripts for improving practical web workflows.
 Push files and folders from PikPak to Aria2 for downloading.
 
 Use PikPak's native right-click menu or selected-items toolbar—no second file
-picker. Includes recursive folder sending, progress, cancellation, and retry.
+picker. Includes recursive folder sending, progress, cancellation, and retry,
+plus one-click copying of a file's direct link.
 See the [usage notes](docs/pikpak-aria2-helper.md).
 
 - Source: [pikpak-aria2-helper.user.js](./pikpak-aria2-helper.user.js)
