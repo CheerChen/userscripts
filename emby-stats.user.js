@@ -3,14 +3,14 @@
 // @name:en      Emby Stats
 // @name:zh-CN   Emby 统计
 // @namespace    https://github.com/CheerChen
-// @version      1.2.1
+// @version      1.2.2
 // @description  Generates statistics for Emby libraries and displays them in charts.
 // @description:en Generates statistics for Emby libraries and displays them in charts.
 // @description:zh-CN 为Emby媒体库生成统计信息并用图表展示。
 // @author       cheerchen37
 // @match        *://*/web/index.html*
-// @require      https://unpkg.com/react@18/umd/react.production.min.js
-// @require      https://unpkg.com/react-dom@18/umd/react-dom.production.min.js
+// @require      https://unpkg.com/react@18.3.1/umd/react.production.min.js
+// @require      https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js
 // @require      https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js
 // @grant        none
 // @icon         https://www.google.com/s2/favicons?domain=emby.media
