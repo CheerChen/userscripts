@@ -50,6 +50,10 @@
   real Jira issue page (both formats), the backlog side panel, and a Confluence
   page, against titles from the REST APIs; entry position, page-language labels,
   and feedback. Requires macOS; restores native clipboard formats in memory.
+- `npm run test:chatgpt-depth -- <space-id>`: ChatGPT sidebar depth badges in
+  view against an independent count of the visible branch, and a warm reload
+  that sends no conversation-detail request. Read-only; needs a logged-in
+  chatgpt.com page in the space.
 - `npm --prefix tests ci` then `npm run test:smoke`: existing Manebi smoke tests.
   These do not replace browser tests for other scripts.
 - `npm run test:pikpak -- <space-id>`: native PikPak context menu and selection

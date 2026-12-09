@@ -70,6 +70,9 @@ npm run test:github -- <ego-space-id> [organization] [user]
 
 # Jira epic pickers ranked by your usage (read-only; picks nothing).
 npm run test:jira-epics -- <ego-space-id>
+
+# ChatGPT depth badges vs an independent count; warm reload fetches no detail.
+npm run test:chatgpt-depth -- <ego-space-id>
 ```
 
 Use local edit → sync → installed-source verification → document reload →

@@ -15,6 +15,7 @@
     "test:tokaitokyo": "node tests/browser/tokaitokyo-test.mjs",
     "test:github": "node tests/browser/github-jump-test.mjs",
     "test:jira-epics": "node tests/browser/jira-epics-test.mjs",
+    "test:chatgpt-depth": "node tests/browser/chatgpt-depth-test.mjs",
     "test:smoke": "npm --prefix tests test",
     "check": "node tools/userscripts.mjs check",
     "build:subscription": "node tools/userscripts.mjs build-subscription",

@@ -1,5 +1,15 @@
 # Changelog
 
+## ChatGPT Conversation Depth
+
+### v0.7.0 (2026-12-09)
+- Badges follow the conversation: a depth is cached against the conversation's update time from the conversation list (100 conversations per request) and refetched only when that changes. Previously a badge never changed after the first fetch.
+- Only conversations scrolled into the sidebar's view are fetched, one at a time about a second apart (was every listed conversation, one per five seconds). A 429 waits for `Retry-After` or backs off up to a minute.
+- Depth counts the branch you see: messages replaced by an edit or a regeneration no longer add to it.
+- An outdated badge stays visible, dimmed, until its refetch lands. Depths cached by earlier versions are refetched once.
+
+---
+
 ## Jira Frequent Epics
 
 ### v0.1.0 (2026-12-08)
