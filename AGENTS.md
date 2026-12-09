@@ -36,8 +36,8 @@
   `@connect`, run `npm run build:subscription` and commit the `*.user.sub.js` files.
 - `npm run check` must pass before pushing. Run `npm run hooks:install` once per
   clone; its pre-push hook runs the same check and blocks the push otherwise.
-- Pushes also sync Greasy Fork, and commit messages become its changelog;
-  description pages come from `greasyfork/<script>/`. See
+- Greasy Fork syncs from master; post each new version's CHANGELOG entry
+  there, and description pages come from `greasyfork/<script>/`. See
   [Greasy Fork](docs/userscript-development.md#greasy-fork).
 - Details: [publishing and sync](docs/userscript-development.md#publishing-and-sync).
 

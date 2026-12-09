@@ -186,10 +186,14 @@ generated content changes.
 ### Greasy Fork
 
 Every root script except `fanclub-stamp-geo-helper.user.js` (kept off on
-purpose) is also published on Greasy Fork, synced from its raw file on master.
-A GitHub push webhook triggers the sync, so a push updates Greasy Fork within
-seconds, and **the commit messages of the push become that version's Greasy
-Fork changelog** (markdown, joined): write them for users of the script.
+purpose) is also published on Greasy Fork, synced automatically from its raw
+file on master (Greasy Fork polls; there is no webhook). A synced version has
+no changelog. After the sync, post that version's entry from
+[`CHANGELOG.md`](../CHANGELOG.md) as its Greasy Fork changelog: submit the
+script's Update form with the code unchanged and the entry as the changelog
+(markdown). Greasy Fork records it as another entry of the same version,
+listed under "Show all versions" on the History tab, and installed copies are
+not updated again.
 
 Each published script's description page ("additional info") is synced from
 `greasyfork/<script>/<locale>.md`: `en.md` is the default, plus `zh-CN.md`

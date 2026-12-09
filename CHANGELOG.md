@@ -303,6 +303,31 @@
 
 ---
 
+## RecoRu Work Clock
+
+### v1.0.0 (2026-07-07)
+- Initial release: a panel on the RecoRu home page with the scheduled end time, working time, labor time, and the surplus or shortfall, plus an analog clock of the day (break and late-night overtime after 22:00 included).
+- Labor time assumes a one-hour break after six hours of work.
+- Optional automatic office workplace selection when accessing from IP addresses you list in the panel's settings; no addresses are built in.
+
+---
+
+## Line Sticker Downloader
+
+### v0.2.1 (2025-08-29)
+- First version kept in this repository; Greasy Fork syncs it from here.
+- A Download Stickers button next to the purchase buttons downloads every sticker of the set, grouped into a folder named after the sticker ID prefix; animated stickers are saved as APNG.
+
+---
+
+## AWS - Default Page Redirector
+
+### v3.0.1 (2025-08-29)
+- First version kept in this repository; Greasy Fork syncs it from here.
+- Redirects a service's home or dashboard page to a preset page (EC2 instances, RDS databases, Lambda functions, and more), including the console's single-page navigation; the service-to-page table is at the top of the script.
+
+---
+
 ## PikPak JAV Renamer Assistant (Deprecated)
 
 > This script has been fully superseded by PikPak Batch Renamer Assistant v0.1.0 and is no longer maintained.
