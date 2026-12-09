@@ -183,6 +183,23 @@ file carries the union of its own scripts' `@connect` only; that is why work
 and personal scripts are split. A file's `@version` rises whenever its
 generated content changes.
 
+### Greasy Fork
+
+Every root script except `fanclub-stamp-geo-helper.user.js` (kept off on
+purpose) is also published on Greasy Fork, synced from its raw file on master.
+A GitHub push webhook triggers the sync, so a push updates Greasy Fork within
+seconds, and **the commit messages of the push become that version's Greasy
+Fork changelog** (markdown, joined): write them for users of the script.
+
+Each published script's description page ("additional info") is synced from
+`greasyfork/<script>/<locale>.md`: `en.md` is the default, plus `zh-CN.md`
+and `ja.md`. Each file has a one-line summary, a Features list (3–5 items),
+and a Usage section; version history stays in the changelog, not there. Quote
+UI labels the way the script shows them in that language. A new published
+script needs all three files, the import on Greasy Fork (sync URL
+`https://raw.githubusercontent.com/CheerChen/userscripts/master/<script>.user.js`),
+and the three additional-info sync URLs on its admin page.
+
 `npm run check` (`tools/userscripts.mjs check`) reads git revisions, not the
 working tree, and fails when:
 
