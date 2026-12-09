@@ -1,11 +1,13 @@
 // ==UserScript==
 // @name         Emby Stats
 // @name:en      Emby Stats
+// @name:ja      Emby 統計
 // @name:zh-CN   Emby 统计
 // @namespace    https://github.com/CheerChen
-// @version      1.2.2
+// @version      1.2.3
 // @description  Generates statistics for Emby libraries and displays them in charts.
 // @description:en Generates statistics for Emby libraries and displays them in charts.
+// @description:ja Emby のライブラリの統計を作成し、グラフで表示します。
 // @description:zh-CN 为Emby媒体库生成统计信息并用图表展示。
 // @author       cheerchen37
 // @match        *://*/web/index.html*

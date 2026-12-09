@@ -2,12 +2,18 @@
 
 ## Emby Stats
 
+### v1.2.3 (2026-12-10)
+- Add a Japanese name and description.
+
 ### v1.2.2 (2026-12-10)
 - Pin React and ReactDOM to 18.3.1 in `@require` instead of the floating `@18` tag, so every install loads the same library code.
 
 ---
 
 ## PikPak Folder Analyzer
+
+### v0.1.4 (2026-12-10)
+- Add a Japanese name and description.
 
 ### v0.1.3 (2026-12-10)
 - Pin React and ReactDOM to 18.3.1 in `@require` instead of the floating `@18` tag, so every install loads the same library code.

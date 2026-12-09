@@ -1,11 +1,13 @@
 // ==UserScript==
 // @name         PikPak Folder Analyzer
 // @name:en      PikPak Folder Analyzer
+// @name:ja      PikPak フォルダ統計分析
 // @name:zh-CN   PikPak 文件夹统计分析
 // @namespace    https://github.com/CheerChen
-// @version      0.1.3
+// @version      0.1.4
 // @description  Analyzes PikPak folders, extracts data based on a specific pattern, and visualizes it using charts.
 // @description:en Analyzes PikPak folders, extracts data based on a specific pattern, and visualizes it using charts.
+// @description:ja PikPak のフォルダを分析し、決まった形式の名前から情報を取り出してグラフで表示します。
 // @description:zh-CN 分析PikPak文件夹，根据特定模式提取数据，并使用图表进行可视化。
 // @author       cheerchen37
 // @match        *://*mypikpak.com/*
