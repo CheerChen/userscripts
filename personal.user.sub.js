@@ -1,5 +1,5 @@
 // ==UserSubscribe==
-// @version      1.0.0
+// @version      1.0.1
 // @name         CheerChen userscripts (personal)
 // @description  Installs and updates the personal userscripts in this repository.
 // @author       cheerchen37
@@ -13,6 +13,7 @@
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/line-sticker-downloader.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-aria2-helper.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-batch-renamer.user.js
+// @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-cleaner.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-folder-analyzer.user.js
 // @scriptUrl    https://raw.githubusercontent.com/CheerChen/userscripts/master/tripo3d-model-downloader-lite.user.js
 // ==/UserSubscribe==

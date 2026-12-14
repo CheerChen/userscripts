@@ -36,6 +36,7 @@ See the [usage notes](docs/pikpak-aria2-helper.md).
 | Script | Description | Sites | Install |
 | --- | --- | --- | --- |
 | PikPak Aria2 Helper | Push PikPak files and folders to Aria2 for downloading. | PikPak | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-aria2-helper.user.js) |
+| PikPak Cleaner | Explore disk usage from the gear menu. Review duplicate folders, videos and ads before moving them to the trash. | PikPak | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-cleaner.user.js) |
 | PikPak Batch Renamer Assistant | Batch rename video files and folders in PikPak. | PikPak | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/pikpak-batch-renamer.user.js) |
 | Emby Show Fields Persistence Fix | Prevent Emby from resetting show fields when switching views. | Emby | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/emby-fields-persistence-fix.user.js) |
 | ChatGPT Conversation Depth | Show conversation depth badges in the ChatGPT sidebar. | ChatGPT | [Install](https://raw.githubusercontent.com/CheerChen/userscripts/master/chatgpt-conversation-depth.user.js) |

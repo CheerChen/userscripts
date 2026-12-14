@@ -29,6 +29,7 @@
       "line-sticker-downloader.user.js",
       "pikpak-aria2-helper.user.js",
       "pikpak-batch-renamer.user.js",
+      "pikpak-cleaner.user.js",
       "pikpak-folder-analyzer.user.js",
       "tripo3d-model-downloader-lite.user.js"
     ]

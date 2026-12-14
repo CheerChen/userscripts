@@ -59,6 +59,29 @@ npm run test:atlassian -- <ego-space-id>
 # never real downloads. Clipboard is guarded and restored (macOS).
 npm run test:pikpak -- <ego-space-id>
 
+# PikPak Cleaner: identical folder trees containing duplicate videos are reviewed
+# first, then standalone duplicate videos and ads. The outer folder names may
+# differ. Compare relative paths, hashes, sizes and subfolders after excluding
+# ads and possible ads. Previews and totals still include all folder contents.
+# Selected folders move as units. Only the local mirror is rechecked before submission.
+node --test tests/pikpak-cleaner.test.mjs
+# Gear → Disk usage: reads the current account's synced file index. Review
+# recursive sizes and shares, largest first. Enter/Right opens a folder;
+# Left/Backspace goes up. The row action closes the dialog and navigates in
+# the same tab to a folder or a file's parent. Run on All Files with one synced account, nested
+# folders and no pending index changes. Also checks the retired toolbar entry.
+node tests/browser/pikpak-usage-test.mjs "<ego-space-name>" <tab-label>
+# Read-only browser test requires all categories. Pass a tab label if multiple
+# drive tabs are open. Checks contents, keeper protection and final selection.
+node tests/browser/pikpak-cleaner-test.mjs "<ego-space-name>" [tab-label]
+# After native emptying with no remaining cleanup suggestions, check the idle badge.
+node tests/browser/pikpak-cleaner-test.mjs "<ego-space-name>" <tab-label> --idle
+# Outcome regression: temporarily replaces this same installation with a
+# [TEST] build using in-memory trash and preferences. No drive writes.
+# Requires an idle bridge and a drive tab with ads. Restores production in
+# finally; after an interrupted test, explicitly sync pikpak-cleaner.user.js.
+node tests/browser/pikpak-cleaner-outcome.mjs "<ego-space-name>" <tab-label>
+
 # JIS&T DC charts on the real 評価損益照会 page (read-only).
 npm run test:jis -- <ego-space-id>
 

@@ -10,7 +10,55 @@
 
 ---
 
+## PikPak Cleaner
+
+### v0.5.1 (2026-12-15)
+- Open a folder or a file’s containing folder from the row action in Disk usage. The dialog closes and PikPak navigates in the same tab.
+
+### v0.5.0 (2026-12-15)
+- Open Disk usage from the top-right gear menu, even when there is nothing to clean. Explore folders by size and share using the mouse or keyboard.
+
+### v0.4.4 (2026-12-15)
+- Check pending IDs against PikPak’s trash so the floating button stops counting emptied items even while the local index is stale.
+
+### v0.4.3 (2026-12-15)
+- Compare folders without ads or possible ads. Restore normal selection defaults and include all files in folder previews and totals.
+
+### v0.4.2 (2026-12-15)
+- Keep sibling folder copies that differ only by one small, repeated promotional image in the folder step. Flag the extra image and leave both folders unchecked.
+
+### v0.4.1 (2026-12-15)
+- Show an animated broom during submission and verification. Open PikPak’s trash instead of emptying it in the script. After undo, return to the first review step without a success banner.
+
+### v0.4.0 (2026-12-15)
+- Check all selected IDs against the trash while PikPak processes the batches. Show progress, retry incomplete checks, and celebrate only confirmed moves. Emptying the trash remains an optional, separately confirmed action.
+
+### v0.3.2 (2026-12-15)
+- Show the selected count and size for the current step, and the combined total on final review.
+
+### v0.3.1 (2026-12-15)
+- Prefer keeping folders without a trailing copy number such as (1) or （2）.
+
+### v0.3.0 (2026-12-15)
+- Review identical folders first. Expand each folder to compare its contents. Duplicate videos inside these folders no longer appear separately, and ads inside selected folders count only once.
+
+### v0.2.3 (2026-12-15)
+- Drag the floating button to reposition it. The preview opens toward the center of the window.
+
+### v0.2.2 (2026-12-15)
+- Select or deselect all possible ads without changing other selections.
+
+### v0.2.1 (2026-12-15)
+- Remove redundant action labels and byte counts, rename the ad step and align expanded paths with their headings.
+
+### v0.2.0 (2026-12-15)
+- Hover over the floating button to preview space, then review duplicates and ads before moving files to the trash. Expand the final list to check every path and exact byte count.
+- Preselect small videos with spaced-out domain names or promotional slogans as ads, even without three matching folders.
+
 ## PikPak Folder Analyzer
+
+### v0.1.5 (2026-12-15)
+- Retired the toolbar and chart dependencies. The metadata-only update leaves existing installs inactive. Use Disk usage in PikPak Cleaner.
 
 ### v0.1.4 (2026-12-10)
 - Add a Japanese name and description.
