@@ -50,9 +50,12 @@
   detail toolbar, and actual TXT/JSON downloads (Chinese Teams UI).
 - `npm run test:teams -- <space-id>`: existing Teams recap transcript iframe.
 - `npm run test:atlassian -- <space-id>`: title copy from the "…" menu on a
-  real Jira issue page (both formats), the backlog side panel, and a Confluence
-  page, against titles from the REST APIs; entry position, page-language labels,
-  and feedback. Requires macOS; restores native clipboard formats in memory.
+  real Jira issue page and a Confluence page (rich text with its HTML link, and
+  Markdown) and the backlog side panel, against titles from the REST APIs;
+  entry position, page-language labels, and feedback. Also the backlog
+  multi-select toolbar: icon-only native buttons and "copy as rich text" for
+  three Cmd-clicked cards (selection cleared after). Requires macOS; restores
+  native clipboard formats in memory.
 - `npm run test:chatgpt-depth -- <space-id>`: ChatGPT sidebar depth badges in
   view against an independent count of the visible branch, and a warm reload
   that sends no conversation-detail request. Read-only; needs a logged-in

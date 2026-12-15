@@ -4,11 +4,12 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { control, root } from "../../tools/scriptcat.mjs";
 import { egoRun, installed } from "./ego-test.mjs";
-import { clipboardText, clearClipboardForTest, withMacClipboard } from "./clipboard-guard.mjs";
+import { clipboardHtml, clipboardText, clearClipboardForTest, withMacClipboard } from "./clipboard-guard.mjs";
 
 // Real-page regression for confluence-jira-title-copy.user.js: the copy entries
 // at the top of the "…" menu on a Jira issue page, the backlog side panel, and
-// a Confluence page. Expected titles come from the REST APIs, not the page.
+// a Confluence page; and the backlog multi-select toolbar (icon-only native
+// buttons plus "copy keys & titles", one line per selected issue). Expected titles come from the REST APIs, not the page.
 // Read-only: opens menus and copies; never edits content. Needs an
 // authenticated Jira tab and the ScriptCat options page in the space. Output is
 // status only, never titles or URLs. Requires macOS (clipboard guard).
@@ -27,8 +28,14 @@ async function main() {
   const file = "confluence-jira-title-copy.user.js";
   const source = await readFile(resolve(root, file), "utf8");
   const hash = createHash("sha256").update(source).digest("hex");
-  const markdown = (title, url) => "[" + title.replace(/\\/g, "\\\\").replace(/\[/g, "\\[").replace(/\]/g, "\\]") + "](" + url.replace(/\(/g, "%28").replace(/\)/g, "%29") + ")";
-  const filename = (key, title) => (key ? key + " " : "") + title.replace(/[\\/:*?"<>|[\]{}#%&+,;=@^\x60~]/g, "-").replace(/\s+/g, " ").trim();
+  // Expected formats, written independently of the script: Markdown links the
+  // key (Jira) or the title (Confluence); rich text's plain fallback is
+  // "KEY title" or the title, and its HTML links the same part.
+  const mdUrl = (url) => url.replace(/\(/g, "%28").replace(/\)/g, "%29");
+  const markdown = (key, title, url) => key ? "[" + key + "](" + mdUrl(url) + ") " + title
+    : "[" + title.replace(/\\/g, "\\\\").replace(/\[/g, "\\[").replace(/\]/g, "\\]") + "](" + mdUrl(url) + ")";
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const richHtml = (key, title, url) => '<a href="' + esc(url) + '">' + esc(key || title) + "</a>" + (key ? " " + esc(title) : "");
 
   await control("sync", { file });
   const loaded = await egoRun(installed, { space, name: "Confluence Jira 复制标题和链接", version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1], expected: hash });
@@ -63,7 +70,7 @@ async function main() {
   };
 
   const fail = [];
-  const copiedAs = async (step, expected, what) => {
+  const copiedAs = async (step, expected, what, expectedHtml) => {
     await clearClipboardForTest();
     const result = await egoRun(useMenu, step);
     const deadline = Date.now() + 5000;
@@ -73,8 +80,9 @@ async function main() {
       actual = await clipboardText();
     }
     if (actual !== expected) fail.push(what + ": clipboard differs (" + actual.length + " vs " + expected.length + " chars)");
-    const words = { ja: ["タイトルとリンクをコピー", "ファイル名としてコピー", "コピーしました"],
-      zh: ["复制标题和链接", "复制为文件名", "已复制"], en: ["Copy title & link", "Copy as filename", "Copied"] };
+    if (expectedHtml && !(await clipboardHtml()).includes(expectedHtml)) fail.push(what + ": HTML link missing");
+    const words = { ja: ["書式付きでコピー", "Markdown でコピー", "コピーしました"],
+      zh: ["复制为富文本", "复制为 Markdown", "已复制"], en: ["Copy as rich text", "Copy as Markdown", "Copied"] };
     const lang = words[(result.lang || "en").slice(0, 2)] ? (result.lang || "en").slice(0, 2) : "en";
     if (!result.inMenu || !result.first) fail.push(what + ": entry is not the first group of the … menu");
     if (result.groups !== 1) fail.push(what + ": entry duplicated");
@@ -109,8 +117,10 @@ async function main() {
     // 1. Issue page: both formats.
     await egoRun(async ({ space, label, url }) => { await (await taskSpace(space)).page(label).goto(url); return true; },
       { space, label: setup.label, url: setup.origin + "/browse/" + setup.key });
-    await copiedAs({ space, label: setup.label, trigger: JIRA, format: "markdown" }, markdown(norm(setup.summary), setup.origin + "/browse/" + setup.key), "issue page markdown");
-    await copiedAs({ space, label: setup.label, trigger: JIRA, format: "filename" }, filename(setup.key, norm(setup.summary)), "issue page filename");
+    const issueUrl = setup.origin + "/browse/" + setup.key;
+    await copiedAs({ space, label: setup.label, trigger: JIRA, format: "rich" }, setup.key + " " + norm(setup.summary), "issue page rich text",
+      richHtml(setup.key, norm(setup.summary), issueUrl));
+    await copiedAs({ space, label: setup.label, trigger: JIRA, format: "markdown" }, markdown(setup.key, norm(setup.summary), issueUrl), "issue page markdown");
 
     // 2. Backlog side panel: the panel's issue, not the page behind it.
     if (!setup.backlog) skipped.push("backlog: no board");
@@ -127,7 +137,77 @@ async function main() {
         const r = await page.fetch("/rest/api/3/issue/" + key + "?fields=summary", { headers: { accept: "application/json" } });
         return { key, summary: JSON.parse(r.body).fields.summary };
       }, { space, label: setup.label, url: setup.origin + setup.backlog });
-      await copiedAs({ space, label: setup.label, trigger: JIRA, format: "markdown" }, markdown(norm(panel.summary), setup.origin + "/browse/" + panel.key), "side panel markdown");
+      await copiedAs({ space, label: setup.label, trigger: JIRA, format: "markdown" }, markdown(panel.key, norm(panel.summary), setup.origin + "/browse/" + panel.key), "side panel markdown");
+    }
+
+    // 2b. Backlog multi-select: Cmd-click three cards, copy keys and titles.
+    if (setup.backlog) {
+      await clearClipboardForTest();
+      const bulk = await egoRun(async ({ space, label, url }) => {
+        const page = (await taskSpace(space)).page(label);
+        await page.goto(url);
+        await page.cdp("Page.bringToFront");
+        await page.waitForFunction(() => document.hasFocus(), undefined, { timeout: 5000 });
+        const SUMMARY = '[data-testid="software-backlog.card-list.card.card-contents.summary"]';
+        await page.waitForFunction((s) => document.querySelectorAll(s).length >= 3, SUMMARY, { timeout: 30000 });
+        await page.waitForTimeout(1000);
+        const points = await page.evaluate((s) => [...document.querySelectorAll(s)].slice(0, 3).map((e) => {
+          const r = e.getBoundingClientRect();
+          return [r.x + Math.min(40, r.width / 2), r.y + r.height / 2];
+        }), SUMMARY);
+        await page.keyboard.down("Meta");
+        for (const point of points) await page.mouse.click(...point, { label: "select card" });
+        await page.keyboard.up("Meta");
+        await page.waitForSelector("[data-title-copy-bulk]", { timeout: 10000 });
+        await page.waitForTimeout(500);
+        const shape = await page.evaluate(() => {
+          const ours = document.querySelector("[data-title-copy-bulk]");
+          const bar = ours.closest('[role="toolbar"]');
+          const compact = [...bar.querySelectorAll("[data-title-copy-compact]")];
+          const cards = [...document.querySelectorAll('[data-testid^="software-backlog.card-list.card.content-container."]')];
+          const selected = cards.filter((c) => /--card-container-background-color:\s*var\(--ds-background-selected/.test(
+            c.querySelector('[data-testid$="card-contents.card-container"]')?.getAttribute("style") || ""));
+          const wrappers = [...ours.parentElement.children];
+          return {
+            compact: compact.length,
+            iconOnly: compact.every((b) => Math.abs(b.getBoundingClientRect().width - b.getBoundingClientRect().height) < 1
+              && getComputedStyle(b.children[1]).display === "none"),
+            named: compact.every((b) => b.getAttribute("aria-label") && b.title === b.getAttribute("aria-label") && !/NEW$/.test(b.title)),
+            beforeNatives: wrappers.indexOf(ours) < Math.min(...compact.map((b) => wrappers.indexOf(b.closest('[data-testid="floating-toolbar.ui.toolbar-button.button"]')))),
+            sameStyle: ours.querySelector("button").className === compact[0]?.className,
+            ours: ours.textContent.trim(), lang: document.documentElement.lang, duplicated: document.querySelectorAll("[data-title-copy-bulk]").length,
+            keys: selected.map((c) => c.dataset.testid.split(".").pop()),
+          };
+        });
+        await page.click("[data-title-copy-bulk] button", { label: "copy keys and titles" });
+        await page.waitForFunction(() => !!document.querySelector("[data-title-copy-toast]"), undefined, { timeout: 5000 });
+        const toast = await page.evaluate(() => document.querySelector("[data-title-copy-toast]").textContent);
+        const r = await page.fetch("/rest/api/3/search/jql?" + new URLSearchParams({ jql: "key in (" + shape.keys.join(",") + ")", fields: "summary", maxResults: "10" }),
+          { headers: { accept: "application/json" } });
+        const summaries = Object.fromEntries(JSON.parse(r.body).issues.map((i) => [i.key, i.fields.summary]));
+        // Native, harmless: leave no selection behind.
+        await page.click('[data-testid="floating-toolbar.ui.toolbar-button.button"] >> nth=-1', { label: "clear selection" });
+        return { ...shape, toast, summaries };
+      }, { space, label: setup.label, url: setup.origin + setup.backlog });
+      const expected = bulk.keys.map((k) => k + " " + norm(bulk.summaries[k] || "")).join("\n");
+      const deadline = Date.now() + 5000;
+      let actual = await clipboardText();
+      while (actual !== expected && Date.now() < deadline) {
+        await new Promise((done) => setTimeout(done, 100));
+        actual = await clipboardText();
+      }
+      const words = { ja: ["書式付きでコピー", (n) => n + " 件コピーしました"], zh: ["复制为富文本", (n) => "已复制 " + n + " 条"],
+        en: ["Copy as rich text", (n) => "Copied " + n] }[(bulk.lang || "en").slice(0, 2)] || ["Copy as rich text", (n) => "Copied " + n];
+      if (bulk.keys.length !== 3) fail.push("backlog bulk: expected 3 selected cards, saw " + bulk.keys.length);
+      if (actual !== expected) fail.push("backlog bulk: clipboard differs (" + actual.split("\n").length + " vs " + bulk.keys.length + " lines)");
+      // Rich flavour: each key links to its issue, followed by the title.
+      const html = await clipboardHtml();
+      const linked = bulk.keys.filter((k) => html.includes(richHtml(k, norm(bulk.summaries[k] || ""), setup.origin + "/browse/" + k)));
+      if (linked.length !== bulk.keys.length) fail.push("backlog bulk: HTML links " + linked.length + "/" + bulk.keys.length);
+      if (!bulk.compact || !bulk.iconOnly || !bulk.named) fail.push("backlog bulk: native buttons not icon-only with their label kept");
+      if (!bulk.beforeNatives || !bulk.sameStyle || bulk.duplicated !== 1) fail.push("backlog bulk: copy button misplaced, restyled or duplicated");
+      if (bulk.ours !== words[0]) fail.push("backlog bulk: label not in the page language");
+      if (bulk.toast !== words[1](bulk.keys.length)) fail.push("backlog bulk: no copied feedback");
     }
 
     // 3. Confluence page.
@@ -148,7 +228,9 @@ async function main() {
         return { title: JSON.parse(r.body).title, link };
       }, { space, label: setup.label, url: setup.origin + setup.wiki.path, id: setup.wiki.id });
       if (!/\/wiki\/spaces\/[^/]+\/pages\/\d+/.test(new URL(page.link).pathname)) fail.push("confluence: page link is not a stable page URL");
-      await copiedAs({ space, label: setup.label, trigger: "#more-actions-trigger", format: "markdown" }, markdown(norm(page.title), page.link), "confluence markdown");
+      await copiedAs({ space, label: setup.label, trigger: "#more-actions-trigger", format: "rich" }, norm(page.title), "confluence rich text",
+        richHtml("", norm(page.title), page.link));
+      await copiedAs({ space, label: setup.label, trigger: "#more-actions-trigger", format: "markdown" }, markdown("", norm(page.title), page.link), "confluence markdown");
     }
   } finally {
     await egoRun(async ({ space, label, url }) => { await (await taskSpace(space)).page(label).goto(url); return true; },
@@ -156,6 +238,7 @@ async function main() {
   }
 
   console.log(JSON.stringify({ installed: "verified", issuePage: "checked", sidePanel: setup.backlog ? "checked" : "skipped",
+    backlogBulk: setup.backlog ? "checked" : "skipped",
     confluence: setup.wiki ? "checked" : "skipped", skipped, clipboard: "restored by guard", result: fail.length ? "fail" : "pass" }));
   if (fail.length) {
     console.error(fail.join("\n"));

@@ -4,6 +4,11 @@ import { promisify } from "node:util";
 const execute = promisify(execFile);
 export const clipboardText = async () =>
   (await execute("pbpaste", [], {maxBuffer: 1024 * 1024})).stdout;
+// The HTML flavour (public.html), or "" when the clipboard has none.
+export const clipboardHtml = async () =>
+  (await execute("osascript", ["-l", "JavaScript", "-e",
+    "ObjC.import('AppKit'); const s = $.NSPasteboard.generalPasteboard.stringForType('public.html'); s.isNil() ? '' : s.js"],
+    {maxBuffer: 1024 * 1024})).stdout.replace(/\n$/, "");
 export const clearClipboardForTest = async () => {
   await execute("osascript", ["-e", 'set the clipboard to "Userscripts clipboard test pending"']);
 };

@@ -163,6 +163,12 @@
 
 ## Confluence Jira Title Copy
 
+### v0.11.0 (2026-12-15)
+- The "…" menu entries are now "Copy as rich text" and "Copy as Markdown". Rich text puts a link on the clipboard (the issue key, or the page title) that Slack, Confluence and other rich editors paste as a link; plain-text fields get `KEY title`, or the page title. Markdown is `[KEY](URL) title` for an issue (was `[title](URL)`) and `[title](URL)` for a page. "Copy as filename" is removed.
+- Jira backlog multi-select toolbar: "Copy as rich text" copies one line per selected issue, in the same format. Jira's own toolbar buttons become icon-only to make room; each keeps its name as a tooltip and accessible name, and all still work. Buttons are recognised by structure, not text, so every UI language behaves the same.
+- When some selected issues are not on the page (a collapsed sprint), nothing is copied and the toast says how many are missing.
+- This brings back one page-wide observer, throttled to one check per frame and active only on pages with backlog cards.
+
 ### v0.10.0 (2026-12-08)
 - The copy actions moved from buttons under the title to the top of the page's own "…" menu: the Jira issue menu (full page, side panel) and the Confluence page menu. They are tinted blue to stand apart from Jira's own items and labelled in the page language (Japanese, Chinese, English).
 - Nothing is mounted until that menu opens, so page re-renders no longer leave the entry missing or misplaced. The whole-page observer and URL polling are gone.
