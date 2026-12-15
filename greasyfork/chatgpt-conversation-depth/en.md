@@ -1,13 +1,7 @@
-Show each conversation's depth (number of round trips) as a badge in the ChatGPT sidebar.
+Sidebar badges: 0 means a confirmed failed reply, 1 a single exchange, 2+ multiple exchanges, and ? an unknown result or request error (click to retry). Unscanned chats have no badge.
 
-## Features
+Click the broom beside Recents. Opening the dialog or choosing 加载下一页 loads one page (up to 100 chats). Scanning in the dialog reads ten chats per request, which gives both the classification and the first prompt; chats visible in the sidebar are still checked one by one. Only the branch on screen counts; edits and regenerations elsewhere do not change the result. Expand a group to preview the first prompt. The two single-exchange groups start collapsed. Closing pauses the scan. Only single exchanges inactive for at least 7 days are preselected, including results below the display limit.
 
-- A badge next to each conversation in the sidebar shows how many round trips it has.
-- Counts only the branch you see; edited or regenerated messages do not add to it.
-- Depths are cached and refetched only when a conversation changes; outdated badges stay visible, dimmed, until refreshed.
-- Only conversations scrolled into view are fetched, about one per second, backing off on HTTP 429.
-- Uses ChatGPT's internal API with your session. Use at your own risk.
+Review selections before confirming archive or permanent deletion. Before writing, the script re-checks chats in batches of ten and skips any that changed, were archived, pinned, starred or moved into a project. Rate limits wait and retry the same chat; three failures in a row stop the batch and show why. Stopping cannot undo requests already sent. Refresh the sidebar after a batch.
 
-## Usage
-
-Sign in to chatgpt.com and open the sidebar. Badges appear as conversations scroll into view.
+Uses your signed-in session and internal ChatGPT APIs at about one request per second with HTTP 429 backoff. Stores classifications and the first 160 characters of the first prompt locally; replies and later messages are never stored. Choose “API 调试窗（开/关）” in the userscript manager menu to see request counts, timings and sizes in the top-right corner. Use at your own risk.

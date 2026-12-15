@@ -70,6 +70,37 @@
 
 ## ChatGPT Conversation Depth
 
+### v1.6.0 (2026-12-15)
+- The cleanup dialog classifies chats ten at a time through `/conversations/batch` with full history, which also yields the first prompt; backfilling missing prompts uses the same read. Chats the response leaves out fall back to the per-chat read. Sidebar badges still use the light per-chat read. Checked against the per-chat read on 45 chats: identical kind and first prompt.
+- Only the branch on screen decides the kind; edits and regenerations elsewhere no longer make a chat ? . A ? cached under the old rule is classified again once.
+- Rate-limited batch reads wait and retry; three failures in a row pause the scan with the reason.
+- Menu command “API 调试窗（开/关）” shows request counts, network time, throttle waits and response sizes per request type in the top-right corner. Off by default.
+
+### v1.5.1 (2026-12-15)
+- The two activity groups now say they hold single exchanges (单轮问答 · 7 天内活跃 / 7 天及以上未活跃); their counts read as all chats before. The broom tooltip says 清理单轮问答.
+
+### v1.5.0 (2026-12-15)
+- Archiving and deleting re-check chats ten at a time through one batch read plus a list refresh, instead of fetching each full conversation first. About half the requests, and none to the endpoint that rate-limits most.
+- A rate limit (HTTP 429), server error or timeout now waits and retries the same chat. Previously the first failure ended the whole batch, which is why only part of a selection was archived. Three failures in a row stop the batch and show the reason.
+
+### v1.4.0 (2026-12-15)
+- Preselect single exchanges inactive for at least 7 days (was 72 hours); the groups split at 7 days.
+- The broom is now Lucide's brush-cleaning icon, placed beside ChatGPT's own Recents actions with their button style, so it lines up with them.
+
+### v1.3.0 (2026-12-15)
+- Store the first-prompt excerpt (up to 160 characters) with each classification, so expanded groups show it after a reload without another request. Replies are never stored.
+- Cache ? results that come from the conversation's structure until the chat changes; request errors are still not cached. Previously each reload fetched them again.
+
+### v1.2.0 (2026-12-15)
+- Show the first prompt below the title in expanded groups. Load one page (up to 100 chats) per batch.
+
+### v1.1.0 (2026-12-15)
+- Open cleanup from the broom beside Recents. Load five pages at a time and review two collapsed groups split at 72 hours; only the older group starts selected.
+
+### v1.0.0 (2026-12-15)
+- Replace exact depth with 0, 1, 2+ and ? badges. Reuse native responses and request only two turns by default.
+- Scan history on demand, preselect single exchanges inactive for 72 hours, and review before archiving or permanently deleting.
+
 ### v0.7.0 (2026-12-09)
 - Badges follow the conversation: a depth is cached against the conversation's update time from the conversation list (100 conversations per request) and refetched only when that changes. Previously a badge never changed after the first fetch.
 - Only conversations scrolled into the sidebar's view are fetched, one at a time about a second apart (was every listed conversation, one per five seconds). A 429 waits for `Retry-After` or backs off up to a minute.

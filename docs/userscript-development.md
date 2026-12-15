@@ -94,8 +94,14 @@ npm run test:github -- <ego-space-id> [organization] [user]
 # Jira epic pickers ranked by your usage (read-only; picks nothing).
 npm run test:jira-epics -- <ego-space-id>
 
-# ChatGPT depth badges vs an independent count; warm reload fetches no detail.
+# ChatGPT: mock-only mutation guards and classification boundaries.
+node --test tests/chatgpt-depth.test.mjs
+# Real sidebar, two collapsed groups, first prompt, one-page scan and warm cache (no writes).
+# Needs >200 listed chats and a single exchange inactive for at least 7 days near the top.
 npm run test:chatgpt-depth -- <ego-space-id>
+# The test turns on the API debug window (localStorage chatgpt-depth-debug=1),
+# checks that the dialog scan classifies through /conversations/batch, and
+# removes the flag afterwards.
 ```
 
 Use local edit → sync → installed-source verification → document reload →
