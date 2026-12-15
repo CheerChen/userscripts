@@ -23,7 +23,7 @@ const hash = createHash("sha256").update(source).digest("hex");
 await control("sync", { file });
 const loaded = await egoRun(installed, {
   space,
-  name: "ChatGPT 对话深度标记",
+  name: "ChatGPT 会话清理助手",
   version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1],
   expected: hash,
 });

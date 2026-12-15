@@ -68,7 +68,12 @@
 
 ---
 
-## ChatGPT Conversation Depth
+## ChatGPT Chat Cleaner
+
+Formerly ChatGPT Conversation Depth.
+
+### v1.6.1 (2026-12-15)
+- Renamed to ChatGPT Chat Cleaner (ChatGPT 会话清理助手, ChatGPT チャット整理): the script now exists to clear single exchanges out of the sidebar, and the badges serve that. Settings, cached results and the install URL are unchanged.
 
 ### v1.6.0 (2026-12-15)
 - The cleanup dialog classifies chats ten at a time through `/conversations/batch` with full history, which also yields the first prompt; backfilling missing prompts uses the same read. Chats the response leaves out fall back to the per-chat read. Sidebar badges still use the light per-chat read. Checked against the per-chat read on 45 chats: identical kind and first prompt.

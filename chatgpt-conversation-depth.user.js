@@ -1,17 +1,17 @@
 // ==UserScript==
-// @name         ChatGPT Conversation Depth
-// @name:en      ChatGPT Conversation Depth
-// @name:ja      ChatGPT 会話深度表示
-// @name:zh-CN   ChatGPT 对话深度标记
-// @name:zh-TW   ChatGPT 對話深度標記
-// @name:ko      ChatGPT 대화 깊이 표시
-// @name:ru      ChatGPT Глубина диалога
-// @name:es      ChatGPT Profundidad de conversación
-// @name:pt-BR   ChatGPT Profundidade da conversa
-// @name:fr      ChatGPT Profondeur de conversation
-// @name:de      ChatGPT Gesprächstiefe
+// @name         ChatGPT Chat Cleaner
+// @name:en      ChatGPT Chat Cleaner
+// @name:ja      ChatGPT チャット整理
+// @name:zh-CN   ChatGPT 会话清理助手
+// @name:zh-TW   ChatGPT 對話清理助手
+// @name:ko      ChatGPT 대화 정리 도우미
+// @name:ru      ChatGPT Очистка чатов
+// @name:es      ChatGPT Limpiador de chats
+// @name:pt-BR   ChatGPT Limpador de conversas
+// @name:fr      ChatGPT Nettoyeur de conversations
+// @name:de      ChatGPT Chat-Aufräumer
 // @namespace    https://github.com/CheerChen
-// @version      1.6.0
+// @version      1.6.1
 // @description  Classify ChatGPT chats (0, 1, 2+, ?) and review single exchanges for bulk archive or deletion. Uses internal APIs at your own risk.
 // @description:en  Classify ChatGPT chats and review single exchanges for bulk archive or deletion.
 // @description:ja  ChatGPT の会話を分類し、1 往復の会話を選んでまとめてアーカイブまたは削除できます。

@@ -1,7 +1,16 @@
-Sidebar badges: 0 means a confirmed failed reply, 1 a single exchange, 2+ multiple exchanges, and ? an unknown result or request error (click to retry). Unscanned chats have no badge.
+Mark each chat in the ChatGPT sidebar as a single exchange or a longer conversation, gather the single exchanges, and archive or delete them in bulk, so the sidebar keeps only the chats you still use.
 
-Click the broom beside Recents. Opening the dialog or choosing 加载下一页 loads one page (up to 100 chats). Scanning in the dialog reads ten chats per request, which gives both the classification and the first prompt; chats visible in the sidebar are still checked one by one. Only the branch on screen counts; edits and regenerations elsewhere do not change the result. Expand a group to preview the first prompt. The two single-exchange groups start collapsed. Closing pauses the scan. Only single exchanges inactive for at least 7 days are preselected, including results below the display limit.
+## Features
 
-Review selections before confirming archive or permanent deletion. Before writing, the script re-checks chats in batches of ten and skips any that changed, were archived, pinned, starred or moved into a project. Rate limits wait and retry the same chat; three failures in a row stop the batch and show why. Stopping cannot undo requests already sent. Refresh the sidebar after a batch.
+- Sidebar badges: 0 for a failed reply, 1 for a single exchange, 2+ for several exchanges, ? when unknown (click to retry).
+- The broom beside Recents opens the cleanup dialog (会话清理). Single exchanges are split at 7 days of inactivity and only the older group starts selected; expanding a group shows each chat's first prompt.
+- Before archiving or permanently deleting, every chat is checked again and skipped if it changed or was pinned, starred or moved into a project. Rate limits wait and retry.
+- Scans one page (100 chats) at a time, with one request per ten chats. Stores only classifications and the first 160 characters of each first prompt locally; replies are never stored. Uses ChatGPT's internal APIs at your own risk.
 
-Uses your signed-in session and internal ChatGPT APIs at about one request per second with HTTP 429 backoff. Stores classifications and the first 160 characters of the first prompt locally; replies and later messages are never stored. Choose “API 调试窗（开/关）” in the userscript manager menu to see request counts, timings and sizes in the top-right corner. Use at your own risk.
+## Usage
+
+1. Open chatgpt.com; badges appear next to the chats in the sidebar.
+2. Hover Recents and click the broom on the right. Review the selection, then choose 归档 (archive) or 删除 (delete). Deletion cannot be undone.
+3. To watch the requests, choose "API 调试窗（开/关）" in the userscript manager menu.
+
+The dialog is in Chinese.
