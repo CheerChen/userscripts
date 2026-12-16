@@ -91,15 +91,18 @@
   show-all modal's search. Read-only (closes every picker without choosing);
   needs a logged-in Jira page in the space, plus a backlog card without an
   epic for the backlog step (otherwise reported as skipped).
-- `npm run test:confluence-search -- <space-id>`: Confluence quick search of
-  the same script. Inferred spaces against an independent count of your
+- `npm run test:quick-search -- <space-id>`: Confluence and Jira quick search
+  of the same script. Inferred spaces against an independent count of your
   recently viewed pages, and the dropdown's results for queries taken from
   your history (inside the spaces, outside them, and the "*" escape) against
   an independent merge of the same three searches, plus the background marks
   on exactly the rows the script supplied, and the suggested space against
   the filter rule; then the search page opened with Enter (filters set once,
-  "Clear filters" sticking across a reload, "*" stripped). Read-only; needs a
-  logged-in Confluence page in the space.
+  "Clear filters" sticking across a reload, "*" stripped). Then the same tab
+  in Jira: cached projects against Jira's recent projects, and the work item
+  results checked by membership and tier order (Jira's own ranking varies
+  between identical requests). Read-only; needs a logged-in Confluence page in
+  the space.
 - Keep runnable bridge utilities in `tools/`, browser tests and fixtures in
   `tests/browser/`, and detailed instructions in `docs/`. Root README should
   link to the manual rather than duplicate it.

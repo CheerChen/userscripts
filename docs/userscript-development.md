@@ -111,8 +111,8 @@ npm run test:github -- <ego-space-id> [organization] [user]
 # Jira epic pickers ranked by your usage (read-only; picks nothing).
 npm run test:jira-epics -- <ego-space-id>
 
-# Confluence quick search scoped to your spaces, against an independent merge.
-npm run test:confluence-search -- <ego-space-id>
+# Confluence and Jira quick search scoped to your spaces / recent projects.
+npm run test:quick-search -- <ego-space-id>
 
 # ChatGPT: mock-only mutation guards and classification boundaries.
 node --test tests/chatgpt-depth.test.mjs

@@ -105,6 +105,10 @@ Formerly ChatGPT Conversation Depth.
 
 ## Confluence Jira Frequent First (formerly Jira Frequent Epics)
 
+### v0.3.0 (2026-12-16)
+- Jira's top bar quick search gets the same treatment for work items: limited to Jira's own recent projects, with items updated in the last 90 days and title matches first, other projects' items last and only when their title matches, and the same faint background on the rows the script supplied.
+- Boards, filters and projects in that dropdown, and the work item search page opened with Enter, are left alone. `*` searches everything as before.
+
 ### v0.2.0 (2026-12-16)
 - Renamed from Jira Frequent Epics: the script now also runs on Confluence. The file and install link are unchanged, so existing installs update in place.
 - Confluence quick search (the top bar dropdown) keeps to the spaces you read most, inferred from your recently viewed pages (each with at least 5% of them, up to five). Common words no longer bring up other teams' template pages.

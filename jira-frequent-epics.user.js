@@ -4,11 +4,11 @@
 // @name:ja      Confluence Jira よく使うもの優先
 // @name:zh-CN   Confluence Jira 常用优先
 // @namespace    https://github.com/CheerChen
-// @version      0.2.0
-// @description  Puts what you use first. Jira epic pickers list your ten most-used epics instead of the five newest; Confluence quick search keeps to the spaces you read most, with pages updated in the last 90 days and title matches first.
-// @description:en Puts what you use first. Jira epic pickers list your ten most-used epics instead of the five newest; Confluence quick search keeps to the spaces you read most, with pages updated in the last 90 days and title matches first.
-// @description:ja よく使うものを先頭に表示します。Jira のエピック選択では新しい 5 件ではなく自分がよく使うエピック 10 件を、Confluence のクイック検索ではよく見るスペースの結果を、直近 90 日に更新されたページとタイトル一致を優先して表示します。
-// @description:zh-CN 把常用的东西排在前面。Jira 选择 Epic 时列出自己最常用的 10 个，而不是最新建的 5 个；Confluence 顶栏搜索只看自己常看的空间，近 90 天更新的页面和标题命中优先。
+// @version      0.3.0
+// @description  Puts what you use first. Jira epic pickers list your ten most-used epics instead of the five newest; the top bar quick search keeps to the Confluence spaces you read most or your recent Jira projects, with items updated in the last 90 days and title matches first.
+// @description:en Puts what you use first. Jira epic pickers list your ten most-used epics instead of the five newest; the top bar quick search keeps to the Confluence spaces you read most or your recent Jira projects, with items updated in the last 90 days and title matches first.
+// @description:ja よく使うものを先頭に表示します。Jira のエピック選択では新しい 5 件ではなく自分がよく使うエピック 10 件を、上部バーのクイック検索では、Confluence はよく見るスペース、Jira は最近のプロジェクトに絞り、直近 90 日に更新されたものとタイトル一致を優先して表示します。
+// @description:zh-CN 把常用的东西排在前面。Jira 选择 Epic 时列出自己最常用的 10 个，而不是最新建的 5 个；顶栏搜索在 Confluence 只看自己常看的空间、在 Jira 只看最近的项目，近 90 天更新的和标题命中优先。
 // @author       cheerchen37
 // @match        https://*.atlassian.net/*
 // @grant        none
@@ -63,6 +63,10 @@
     // Rows the script supplied get a faint tint and a tooltip naming
     // their tier; the dropdown's own rows (recently viewed pages, recent
     // queries, the space suggestion) stay unmarked.
+    // Jira's quick search gets the same three searches and tiers for work items,
+    // scoped to Jira's own recent projects instead of inferred spaces. Its other
+    // suggestions (boards, filters, projects) and the issue search page are
+    // left alone.
     const IN_WIKI = location.pathname.startsWith('/wiki');
     const SEARCH_DAYS = 90;
     const SEARCH_WIDE = 20;
@@ -181,6 +185,24 @@
     }
     const searchSpaces = () => cachedCounts(CACHE_PREFIX + 'spaces:v1', countSpaces);
 
+    // { projectKey: projectARI } for Jira's own recent projects.
+    async function recentProjects() {
+        const get = async (path) => {
+            const response = await pageFetch.call(window, path, { headers: { accept: 'application/json' }, credentials: 'same-origin' });
+            if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+            return response.json();
+        };
+        const [tenant, projects] = await Promise.all([get('/_edge/tenant_info'), get('/rest/api/3/project/recent')]);
+        if (!tenant?.cloudId || !Array.isArray(projects)) throw new Error('recent projects shape');
+        return Object.fromEntries(projects.filter((p) => p?.key && p?.id)
+            .map((p) => [p.key, `ari:cloud:jira:${tenant.cloudId}:project/${p.id}`]));
+    }
+    const searchProjects = () => cachedCounts(CACHE_PREFIX + 'projects:v1', recentProjects);
+    // What a search is limited to here: space keys in Confluence, project ARIs in Jira.
+    const searchScope = async () => IN_WIKI
+        ? Object.keys(await searchSpaces() || {})
+        : Object.values(await searchProjects() || {});
+
     // Mine first, then the project's, then the server's order.
     function rerank(edges, mine, team) {
         return edges
@@ -226,27 +248,37 @@
         }
     }
 
-    // ---- Confluence quick search ----
+    // ---- quick search (Confluence pages, Jira work items) ----
 
     function quickFind(url, body) {
-        if (!IN_WIKI || !body || !url.pathname.startsWith('/gateway/api/graphql') || !body.includes('"SearchDialogQuery"')) return null;
+        if (!body || !url.pathname.startsWith('/gateway/api/graphql') || !body.includes('"SearchDialogQuery"')) return null;
         const request = JSON.parse(body);
         const vars = request?.variables;
         if (request.operationName !== 'SearchDialogQuery' || vars?.experience !== 'quick-find') return null;
-        if (!vars.confluenceFilters || vars.confluenceFilters.spacesFilter?.length) return null;
         const query = String(vars.query || '').trim();
         if (!query) return null;
-        // The dropdown also asks for one suggested space; that answer is filtered, not reranked.
-        const spaceOnly = Array.isArray(vars.entities) && vars.entities.length > 0
-            && vars.entities.every((e) => e === 'ati:cloud:confluence:space');
-        if (spaceOnly) return query.startsWith('*') ? null : { kind: 'space', query };
+        const entities = Array.isArray(vars.entities) ? vars.entities : [];
+        if (IN_WIKI) {
+            if (!vars.confluenceFilters || vars.confluenceFilters.spacesFilter?.length) return null;
+            // The dropdown also asks for one suggested space; that answer is filtered, not reranked.
+            const spaceOnly = entities.length > 0 && entities.every((e) => e === 'ati:cloud:confluence:space');
+            if (spaceOnly) return query.startsWith('*') ? null : { kind: 'space', query };
+        } else {
+            // Only the work item list; boards, filters and projects are a separate request.
+            const issues = vars.jiraFilters?.issueFilter;
+            if (!entities.includes('ati:cloud:jira:issue') || !issues || issues.projectARIs?.length) return null;
+        }
         return vars.limit > 1 ? { kind: 'list', request, query } : null;
     }
 
-    function variant(request, { spaces, days, limit }) {
+    function variant(request, { scope, days, limit }) {
         const copy = JSON.parse(JSON.stringify(request));
         const vars = copy.variables;
-        if (spaces) vars.confluenceFilters = { ...vars.confluenceFilters, spacesFilter: spaces };
+        if (scope && IN_WIKI) vars.confluenceFilters = { ...vars.confluenceFilters, spacesFilter: scope };
+        if (scope && !IN_WIKI) {
+            const filters = vars.jiraFilters;
+            vars.jiraFilters = { ...filters, issueFilter: { ...filters.issueFilter, projectARIs: scope } };
+        }
         if (days) {
             // UTC without a zone suffix, as the search page sends its own date filter.
             const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 23);
@@ -363,9 +395,9 @@
     // Read when painting: <html lang> is not set yet at document-start.
     const markText = () => {
         const lang = (document.documentElement.lang || navigator.language || 'en').toLowerCase();
-        if (lang.startsWith('ja')) return { name: 'よく使うもの優先', tiers: ['直近 90 日・タイトル一致', 'それ以前・タイトル一致', '直近 90 日・本文一致', 'それ以前・本文一致', '他のスペース・タイトル一致'] };
-        if (lang.startsWith('zh')) return { name: '常用优先', tiers: ['近 90 天 · 标题命中', '更早 · 标题命中', '近 90 天 · 正文命中', '更早 · 正文命中', '其他空间 · 标题命中'] };
-        return { name: 'Frequent First', tiers: ['Last 90 days · title match', 'Older · title match', 'Last 90 days · text match', 'Older · text match', 'Other space · title match'] };
+        if (lang.startsWith('ja')) return { name: 'よく使うもの優先', tiers: ['直近 90 日・タイトル一致', 'それ以前・タイトル一致', '直近 90 日・本文一致', 'それ以前・本文一致', (IN_WIKI ? '他のスペース' : '他のプロジェクト') + '・タイトル一致'] };
+        if (lang.startsWith('zh')) return { name: '常用优先', tiers: ['近 90 天 · 标题命中', '更早 · 标题命中', '近 90 天 · 正文命中', '更早 · 正文命中', (IN_WIKI ? '其他空间' : '其他项目') + ' · 标题命中'] };
+        return { name: 'Frequent First', tiers: ['Last 90 days · title match', 'Older · title match', 'Last 90 days · text match', 'Older · text match', (IN_WIKI ? 'Other space' : 'Other project') + ' · title match'] };
     };
     const ROW = '[data-testid="search-dialog-result-link"]';
     const MARK = 'data-cjff-tier';
@@ -411,13 +443,13 @@
             request.variables.query = query;
             return pageFetch.call(self, input, { ...init, body: JSON.stringify(request) });
         }
-        const spaces = Object.keys(await searchSpaces() || {});
-        if (!spaces.length) return native();
+        const scope = await searchScope();
+        if (!scope.length) return native();
         const send = (options) => pageFetch.call(self, input, { ...init, body: variant(found.request, options) });
         try {
             const responses = await Promise.all([
-                send({ spaces, days: SEARCH_DAYS }),
-                send({ spaces, limit: SEARCH_WIDE }),
+                send({ scope, days: SEARCH_DAYS }),
+                send({ scope, limit: SEARCH_WIDE }),
                 send({ limit: SEARCH_WIDE }),
             ]);
             if (!responses.every((r) => r.ok)) throw new Error('search HTTP');
@@ -481,7 +513,9 @@
     // Warm the cache so the first open does not wait.
     // The project in the URL (/projects/KEY/… or /browse/KEY-123) warms its team counts too.
     const warm = () => {
-        if (IN_WIKI) { searchSpaces(); watchMarks(); return; }
+        watchMarks();
+        if (IN_WIKI) { searchSpaces(); return; }
+        searchProjects();
         mineUsage();
         const project = location.pathname.match(/\/projects\/([A-Z][A-Z0-9_]*)\b/)?.[1]
             || location.pathname.match(/\/browse\/([A-Z][A-Z0-9_]*)-\d+/)?.[1];
