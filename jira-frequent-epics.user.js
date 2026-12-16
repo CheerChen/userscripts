@@ -1,17 +1,16 @@
 // ==UserScript==
-// @name         Jira Frequent Epics
-// @name:en      Jira Frequent Epics
-// @name:ja      Jira よく使うエピック
-// @name:zh-CN   Jira 常用 Epic 优先
+// @name         Confluence Jira Frequent First
+// @name:en      Confluence Jira Frequent First
+// @name:ja      Confluence Jira よく使うもの優先
+// @name:zh-CN   Confluence Jira 常用优先
 // @namespace    https://github.com/CheerChen
-// @version      0.1.0
-// @description  Jira epic pickers list the ten epics you use most first, instead of the five newest (backlog "+ Epic" and the issue breadcrumb parent switcher).
-// @description:en Jira epic pickers list the ten epics you use most first, instead of the five newest (backlog "+ Epic" and the issue breadcrumb parent switcher).
-// @description:ja Jira のエピック選択で、新しい 5 件ではなく自分がよく使うエピック 10 件を先頭に表示します（バックログの「+ エピック」と課題パンくずの親切り替え）。
-// @description:zh-CN Jira 选择 Epic 时，列出自己最常用的 10 个 Epic，而不是最新建的 5 个（Backlog 的「+ エピック」和 issue 面包屑的父级切换）。
+// @version      0.2.0
+// @description  Puts what you use first. Jira epic pickers list your ten most-used epics instead of the five newest; Confluence quick search keeps to the spaces you read most, with pages updated in the last 90 days and title matches first.
+// @description:en Puts what you use first. Jira epic pickers list your ten most-used epics instead of the five newest; Confluence quick search keeps to the spaces you read most, with pages updated in the last 90 days and title matches first.
+// @description:ja よく使うものを先頭に表示します。Jira のエピック選択では新しい 5 件ではなく自分がよく使うエピック 10 件を、Confluence のクイック検索ではよく見るスペースの結果を、直近 90 日に更新されたページとタイトル一致を優先して表示します。
+// @description:zh-CN 把常用的东西排在前面。Jira 选择 Epic 时列出自己最常用的 10 个，而不是最新建的 5 个；Confluence 顶栏搜索只看自己常看的空间，近 90 天更新的页面和标题命中优先。
 // @author       cheerchen37
 // @match        https://*.atlassian.net/*
-// @exclude      https://*.atlassian.net/wiki/*
 // @grant        none
 // @noframes
 // @run-at       document-start
@@ -44,6 +43,33 @@
     const ALL_CANDIDATES = 100;
     const JIRA_SHOWN = 5;
     const SHOWN = 10;
+
+    // Confluence quick search (the top bar dropdown) searches all spaces of the
+    // site with no date limit, so common words return other teams' template
+    // pages. Spaces are inferred from my recently viewed pages: each holding at
+    // least SPACE_SHARE of them (and SPACE_MIN_VIEWS views), at most MAX_SPACES.
+    // Each search is sent three times: those spaces, last SEARCH_DAYS days; those
+    // spaces, any date; the whole site, any date. The results are merged in
+    // tiers, keeping the server's order within a tier:
+    //   1. recent, title contains every word   2. older, title contains every word
+    //   3. recent, other matches              4. older, other matches
+    //   5. other spaces, title contains every word (other matches are dropped)
+    // A query starting with "*" skips all this and searches the whole site.
+    // The dropdown's one suggested space is kept only when it is one of those
+    // spaces or its name contains every word.
+    // Pressing Enter opens the search page, which pages through results and has
+    // its own filters: there the script only sets the native Confluence and
+    // space filters once per search journey, visibly, so "Clear filters" sticks.
+    // Rows the script supplied get a faint tint and a tooltip naming
+    // their tier; the dropdown's own rows (recently viewed pages, recent
+    // queries, the space suggestion) stay unmarked.
+    const IN_WIKI = location.pathname.startsWith('/wiki');
+    const SEARCH_DAYS = 90;
+    const SEARCH_WIDE = 20;
+    const SPACE_SHARE = 0.05;
+    const SPACE_MIN_VIEWS = 3;
+    const MAX_SPACES = 5;
+    const RECENT_VIEWS = 200;
 
     const pageFetch = window.fetch;
 
@@ -114,11 +140,11 @@
     // Stale-while-revalidate per cache key: a cached map answers at once; an
     // expired one is refreshed in the background for the next open. Without a
     // cache the first open waits at most USAGE_WAIT, then keeps Jira's order.
-    function cachedCounts(key, jql) {
+    function cachedCounts(key, load) {
         const cached = readCache(key);
         if (cached && Date.now() - cached.at < USAGE_TTL) return Promise.resolve(cached.counts);
         if (!inflight.has(key)) {
-            inflight.set(key, countParents(jql)
+            inflight.set(key, load()
                 .then((counts) => {
                     try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), counts })); } catch { /* quota */ }
                     return counts;
@@ -131,10 +157,29 @@
         return Promise.race([inflight.get(key), timeout]);
     }
 
-    const mineUsage = () => cachedCounts(CACHE_PREFIX + 'mine:v2', MINE_JQL);
+    const mineUsage = () => cachedCounts(CACHE_PREFIX + 'mine:v2', () => countParents(MINE_JQL));
     const teamUsage = (project) => /^[A-Z][A-Z0-9_]*$/.test(project)
-        ? cachedCounts(CACHE_PREFIX + 'team:v1:' + project, TEAM_JQL(project))
+        ? cachedCounts(CACHE_PREFIX + 'team:v1:' + project, () => countParents(TEAM_JQL(project)))
         : Promise.resolve(null);
+
+    // { spaceKey: views } for the spaces that qualify; {} when none does.
+    async function countSpaces() {
+        const response = await pageFetch.call(window, '/wiki/rest/recentlyviewed/1.0/recent?limit=' + RECENT_VIEWS, {
+            headers: { accept: 'application/json' },
+            credentials: 'same-origin',
+        });
+        if (!response.ok) throw new Error('recent HTTP ' + response.status);
+        const items = await response.json();
+        if (!Array.isArray(items)) throw new Error('recent shape');
+        const views = {};
+        for (const item of items) if (item?.spaceKey) views[item.spaceKey] = (views[item.spaceKey] || 0) + 1;
+        const least = Math.max(SPACE_MIN_VIEWS, items.length * SPACE_SHARE);
+        return Object.fromEntries(Object.entries(views)
+            .filter(([, n]) => n >= least)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, MAX_SPACES));
+    }
+    const searchSpaces = () => cachedCounts(CACHE_PREFIX + 'spaces:v1', countSpaces);
 
     // Mine first, then the project's, then the server's order.
     function rerank(edges, mine, team) {
@@ -181,8 +226,221 @@
         }
     }
 
+    // ---- Confluence quick search ----
+
+    function quickFind(url, body) {
+        if (!IN_WIKI || !body || !url.pathname.startsWith('/gateway/api/graphql') || !body.includes('"SearchDialogQuery"')) return null;
+        const request = JSON.parse(body);
+        const vars = request?.variables;
+        if (request.operationName !== 'SearchDialogQuery' || vars?.experience !== 'quick-find') return null;
+        if (!vars.confluenceFilters || vars.confluenceFilters.spacesFilter?.length) return null;
+        const query = String(vars.query || '').trim();
+        if (!query) return null;
+        // The dropdown also asks for one suggested space; that answer is filtered, not reranked.
+        const spaceOnly = Array.isArray(vars.entities) && vars.entities.length > 0
+            && vars.entities.every((e) => e === 'ati:cloud:confluence:space');
+        if (spaceOnly) return query.startsWith('*') ? null : { kind: 'space', query };
+        return vars.limit > 1 ? { kind: 'list', request, query } : null;
+    }
+
+    function variant(request, { spaces, days, limit }) {
+        const copy = JSON.parse(JSON.stringify(request));
+        const vars = copy.variables;
+        if (spaces) vars.confluenceFilters = { ...vars.confluenceFilters, spacesFilter: spaces };
+        if (days) {
+            // UTC without a zone suffix, as the search page sends its own date filter.
+            const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 23);
+            vars.commonFilters = { ...vars.commonFilters, range: { ...vars.commonFilters?.range, lastModified: { gt: since } } };
+        }
+        if (limit) vars.limit = Math.max(vars.limit, limit);
+        return JSON.stringify(copy);
+    }
+
+    const plain = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/@@@(end)?hl@@@/g, '');
+    const titleMatcher = (query) => {
+        const words = plain(query).split(/\s+/).filter(Boolean);
+        return (edge) => { const title = plain(edge?.node?.title); return words.every((w) => title.includes(w)); };
+    };
+
+    // The suggested space stays only when it is one of my spaces or its name
+    // contains every word; otherwise the dropdown shows no space suggestion.
+    async function filterSpaces(response, query) {
+        if (!response.ok) return response;
+        try {
+            const spaces = Object.keys(await searchSpaces() || {});
+            if (!spaces.length) return response;
+            const json = await response.clone().json();
+            const results = json?.data?.search?.results;
+            if (!Array.isArray(results?.edges)) return response;
+            const titled = titleMatcher(query);
+            const kept = results.edges.filter((e) => e?.node?.type !== 'space' || spaces.includes(e.node.key) || titled(e));
+            if (kept.length === results.edges.length) return response;
+            results.edges = kept;
+            return new Response(JSON.stringify(json), {
+                status: response.status,
+                statusText: response.statusText,
+                headers: response.headers,
+            });
+        } catch {
+            return response;
+        }
+    }
+
+    // lists: [recent, scoped, wide] edges. See the tiers at the top.
+    function mergeEdges([recent, scoped, wide], query, limit) {
+        const titled = titleMatcher(query);
+        const tiers = [[], [], [], [], []];
+        const seen = new Set();
+        const place = (edges, hit, miss) => {
+            for (const edge of edges) {
+                const id = edge?.node?.id || edge?.node?.url;
+                if (!id || seen.has(id)) continue;
+                const tier = titled(edge) ? hit : miss;
+                if (tier === null) continue;
+                seen.add(id);
+                tiers[tier].push(edge);
+            }
+        };
+        place(recent, 0, 2);
+        place(scoped, 1, 3);
+        place(wide, 4, null);
+        const merged = tiers.flat().slice(0, limit);
+        marks = new Map(merged.map((edge) => [edge.node.id, tiers.findIndex((t) => t.includes(edge))]));
+        paintMarks();
+        return merged;
+    }
+
+    // ---- search page opened from the dropdown ----
+
+    const JOURNEYS = CACHE_PREFIX + 'journeys:v1';
+    let scoping = false;
+
+    async function scopeSearchPage() {
+        if (scoping || location.pathname !== '/wiki/search') return;
+        const url = new URL(location.href);
+        const journey = url.searchParams.get('rovoJourneyId');
+        const text = (url.searchParams.get('text') || '').trim();
+        if (!journey || !text) return;
+        let done;
+        try { done = JSON.parse(sessionStorage.getItem(JOURNEYS)) || []; } catch { done = []; }
+        if (done.includes(journey)) return;
+        const remember = () => { try { sessionStorage.setItem(JOURNEYS, JSON.stringify(done.concat(journey).slice(-50))); } catch { /* quota */ } };
+        if (text.startsWith('*')) {
+            url.searchParams.set('text', text.slice(1).trim());
+        } else {
+            if (url.searchParams.has('spaces') || url.searchParams.has('product')) { remember(); return; }
+            const spaces = Object.keys(await searchSpaces() || {});
+            if (!spaces.length || location.href !== url.href) return;
+            url.searchParams.set('product', 'confluence');
+            url.searchParams.set('spaces', spaces.join(','));
+        }
+        remember();
+        // The router reads the new URL on popstate, as after Back/Forward.
+        scoping = true;
+        try {
+            history.replaceState(history.state, '', url);
+            window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+        } finally {
+            scoping = false;
+        }
+    }
+
+    function watchSearchPage() {
+        for (const name of ['pushState', 'replaceState']) {
+            const native = history[name];
+            history[name] = function () {
+                const result = native.apply(this, arguments);
+                if (!scoping) setTimeout(scopeSearchPage);
+                return result;
+            };
+        }
+        window.addEventListener('popstate', () => { if (!scoping) setTimeout(scopeSearchPage); });
+        scopeSearchPage();
+    }
+
+    // ---- marks on the rows the script supplied ----
+
+    // Read when painting: <html lang> is not set yet at document-start.
+    const markText = () => {
+        const lang = (document.documentElement.lang || navigator.language || 'en').toLowerCase();
+        if (lang.startsWith('ja')) return { name: 'よく使うもの優先', tiers: ['直近 90 日・タイトル一致', 'それ以前・タイトル一致', '直近 90 日・本文一致', 'それ以前・本文一致', '他のスペース・タイトル一致'] };
+        if (lang.startsWith('zh')) return { name: '常用优先', tiers: ['近 90 天 · 标题命中', '更早 · 标题命中', '近 90 天 · 正文命中', '更早 · 正文命中', '其他空间 · 标题命中'] };
+        return { name: 'Frequent First', tiers: ['Last 90 days · title match', 'Older · title match', 'Last 90 days · text match', 'Older · text match', 'Other space · title match'] };
+    };
+    const ROW = '[data-testid="search-dialog-result-link"]';
+    const MARK = 'data-cjff-tier';
+    let marks = new Map();
+
+    // Search rows carry "searchResults:<ARI>" as their id; rows from the
+    // dropdown's own history use other prefixes and are never marked.
+    function paintMarks() {
+        for (const row of document.querySelectorAll(ROW)) {
+            const id = row.id.startsWith('searchResults:') ? row.id.slice('searchResults:'.length) : null;
+            const tier = id === null ? undefined : marks.get(id);
+            if (tier === undefined) {
+                if (row.hasAttribute(MARK)) { row.removeAttribute(MARK); row.removeAttribute('title'); }
+                continue;
+            }
+            const text = markText();
+            const label = text.name + ' · ' + text.tiers[tier];
+            if (row.getAttribute(MARK) !== String(tier)) row.setAttribute(MARK, String(tier));
+            if (row.title !== label) row.title = label;
+        }
+    }
+
+    function watchMarks() {
+        const style = document.createElement('style');
+        // A faint tint; hover and keyboard selection keep Confluence's own highlight.
+        style.textContent = `${ROW}[${MARK}]:not(:hover):not([aria-selected="true"]) { background-color: var(--ds-background-accent-blue-subtlest, #e9f2ff); }`;
+        (document.head || document.documentElement).appendChild(style);
+        let queued = false;
+        new MutationObserver(() => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; paintMarks(); });
+        }).observe(document.documentElement, { childList: true, subtree: true });
+    }
+
+    async function searchFetch(self, input, init, found) {
+        marks = new Map();
+        const native = () => pageFetch.call(self, input, init);
+        if (found.query.startsWith('*')) {
+            const query = found.query.slice(1).trim();
+            if (!query) return native();
+            const request = JSON.parse(init.body);
+            request.variables.query = query;
+            return pageFetch.call(self, input, { ...init, body: JSON.stringify(request) });
+        }
+        const spaces = Object.keys(await searchSpaces() || {});
+        if (!spaces.length) return native();
+        const send = (options) => pageFetch.call(self, input, { ...init, body: variant(found.request, options) });
+        try {
+            const responses = await Promise.all([
+                send({ spaces, days: SEARCH_DAYS }),
+                send({ spaces, limit: SEARCH_WIDE }),
+                send({ limit: SEARCH_WIDE }),
+            ]);
+            if (!responses.every((r) => r.ok)) throw new Error('search HTTP');
+            const jsons = await Promise.all(responses.map((r) => r.clone().json()));
+            const results = jsons.map((json) => json?.data?.search?.results);
+            if (!results.every((r) => Array.isArray(r?.edges))) throw new Error('search shape');
+            results[0].edges = mergeEdges(results.map((r) => r.edges), found.query, found.request.variables.limit);
+            return new Response(JSON.stringify(jsons[0]), {
+                status: responses[0].status,
+                statusText: responses[0].statusText,
+                headers: responses[0].headers,
+            });
+        } catch {
+            return native();
+        }
+    }
+
     window.fetch = function (input, init) {
         const parts = requestParts(input, init);
+        let found = null;
+        try { found = parts && quickFind(parts.url, parts.body); } catch { /* not ours */ }
+        if (found?.kind === 'space') return pageFetch.apply(this, arguments).then((r) => filterSpaces(r, found.query));
+        if (found) return searchFetch(this, input, init, found);
         const picker = parts && PICKERS.find((p) => p.match(parts.url, parts.body));
         if (!picker) return pageFetch.apply(this, arguments);
         let state = {};
@@ -212,15 +470,18 @@
         && typeof item.key === 'string' && ISSUE_KEY.test(item.key)
         && 'color' in item && 'isDone' in item
         && ('summary' in item || (item.fields !== null && typeof item.fields === 'object' && 'summary' in item.fields));
-    Array.prototype.slice = function (start, end) {
+    if (!IN_WIKI) Array.prototype.slice = function (start, end) {
         if (start === 0 && end === JIRA_SHOWN && this.length > JIRA_SHOWN && isCandidate(this[0]))
             return nativeSlice.call(this, 0, SHOWN);
         return nativeSlice.apply(this, arguments);
     };
 
+    if (IN_WIKI) watchSearchPage();
+
     // Warm the cache so the first open does not wait.
     // The project in the URL (/projects/KEY/… or /browse/KEY-123) warms its team counts too.
     const warm = () => {
+        if (IN_WIKI) { searchSpaces(); watchMarks(); return; }
         mineUsage();
         const project = location.pathname.match(/\/projects\/([A-Z][A-Z0-9_]*)\b/)?.[1]
             || location.pathname.match(/\/browse\/([A-Z][A-Z0-9_]*)-\d+/)?.[1];

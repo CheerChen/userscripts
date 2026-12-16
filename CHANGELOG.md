@@ -114,7 +114,16 @@ Formerly ChatGPT Conversation Depth.
 
 ---
 
-## Jira Frequent Epics
+## Confluence Jira Frequent First (formerly Jira Frequent Epics)
+
+### v0.2.0 (2026-12-16)
+- Renamed from Jira Frequent Epics: the script now also runs on Confluence. The file and install link are unchanged, so existing installs update in place.
+- Confluence quick search (the top bar dropdown) keeps to the spaces you read most, inferred from your recently viewed pages (each with at least 5% of them, up to five). Common words no longer bring up other teams' template pages.
+- Within those spaces, pages updated in the last 90 days come first, and pages whose title contains every word you typed come before pages that only mention it. Older pages are still found by their title; pages in other spaces appear last, and only when their title matches.
+- The suggested space at the end of the list is shown only when it is one of those spaces or its name contains every word.
+- Rows the script supplied have a faint blue background; hover to see why each is there. Rows without it ("Recent", recent queries, space suggestions) are Confluence's own.
+- Pressing Enter opens the search page with Confluence's own "Confluence" and space filters already set to those spaces. "Clear filters" works as usual and stays cleared.
+- Start the query with `*` to search the whole site as before, in the dropdown and on the search page. Jira's search is left alone.
 
 ### v0.1.0 (2026-12-08)
 - Initial release: the backlog "+ Epic" dropdown and the issue breadcrumb parent switcher list the epics you use most first, and show ten of them instead of five. Jira's own "Recent" list is the project's five newest open epics, unrelated to what you use.

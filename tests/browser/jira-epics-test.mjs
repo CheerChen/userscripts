@@ -22,7 +22,7 @@ const hash = createHash("sha256").update(source).digest("hex");
 await control("sync", { file });
 const loaded = await egoRun(installed, {
   space,
-  name: "Jira 常用 Epic 优先",
+  name: "Confluence Jira 常用优先",
   version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1],
   expected: hash,
 });
