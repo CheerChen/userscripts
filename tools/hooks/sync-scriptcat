@@ -1,0 +1,32 @@
+#!/bin/sh
+# After a pull on master (post-merge, or post-rewrite after a rebase), install
+# the pulled scripts into the browser's ScriptCat and check them, so it runs
+# what master has. Never fails the git command; prints one line instead.
+# Install: npm run hooks:install (links post-merge and post-rewrite here).
+hook=$(basename "$0")
+[ "$hook" = post-rewrite ] && [ "$1" != rebase ] && exit 0 # amend: nothing pulled
+top=$(git rev-parse --show-toplevel) || exit 0
+[ "$(git symbolic-ref --quiet --short HEAD)" = master ] || exit 0
+# Machines without the bridge set up (no control token) stay silent.
+[ -f "$HOME/.local/state/userscripts-scriptcat/control.token" ] || exit 0
+say() { echo "scriptcat: $*" >&2; }
+if [ -n "$(git -C "$top" status --porcelain -- '*.user.js')" ]; then
+  say "uncommitted *.user.js changes; not syncing. Run: node tools/scriptcat.mjs sync --all"
+  exit 0
+fi
+if ! node "$top/tools/scriptcat.mjs" status 2>/dev/null | grep -q '"connected": true'; then
+  say "bridge not connected; not synced. Start it (npm run serve) and run: node tools/scriptcat.mjs sync --all"
+  exit 0
+fi
+node "$top/tools/scriptcat.mjs" sync --all >/dev/null 2>&1 || { say "sync failed; run: node tools/scriptcat.mjs sync --all"; exit 0; }
+# Delivery is asynchronous: re-check for up to ten seconds.
+i=0
+while :; do
+  result=$(node "$top/tools/scriptcat.mjs" verify 2>&1) && { say "synced; $(echo "$result" | tail -1)"; exit 0; }
+  i=$((i + 1))
+  [ $i -ge 10 ] && break
+  sleep 1
+done
+say "installed copies still differ (npm run verify):"
+echo "$result" >&2
+exit 0

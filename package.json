@@ -6,6 +6,7 @@
     "serve": "node tools/scriptcat.mjs serve",
     "status": "node tools/scriptcat.mjs status",
     "sync": "node tools/scriptcat.mjs sync",
+    "verify": "node tools/scriptcat.mjs verify",
     "test:ego": "node tests/browser/ego-test.mjs",
     "test:teams": "node tests/browser/teams-test.mjs",
     "test:teams:entries": "node tests/browser/teams-entry-test.mjs",
@@ -20,7 +21,7 @@
     "test:smoke": "npm --prefix tests test",
     "check": "node tools/userscripts.mjs check",
     "build:subscription": "node tools/userscripts.mjs build-subscription",
-    "hooks:install": "ln -sf ../../tools/hooks/pre-push .git/hooks/pre-push"
+    "hooks:install": "ln -sf ../../tools/hooks/pre-push .git/hooks/pre-push && ln -sf ../../tools/hooks/sync-scriptcat .git/hooks/post-merge && ln -sf ../../tools/hooks/sync-scriptcat .git/hooks/post-rewrite"
   },
   "dependencies": {
     "ws": "^8.18.3"

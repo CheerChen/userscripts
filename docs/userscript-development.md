@@ -55,6 +55,8 @@ node tools/scriptcat.mjs sync teams-transcript-extractor.user.js
 # Or every root script, so the browser matches the working tree.
 node tools/scriptcat.mjs sync --all
 node tools/scriptcat.mjs status
+# Every root script against the copy ScriptCat runs (via sctl); exit 1 on any mismatch.
+npm run verify
 
 # Synthetic end-to-end regression: install v1, verify source, test top document
 # and cross-site iframe, then sync v2 and verify the same installation updated.
@@ -268,6 +270,14 @@ its merge base with master. Feature branches are checked too, because PR
 merges happen on GitHub and never run local hooks. If `core.hooksPath` points
 to a global hooks directory, that directory's pre-push must hand its stdin to
 `.git/hooks/pre-push`, or the repository hook never runs.
+
+It also links `post-merge` and `post-rewrite` to `tools/hooks/sync-scriptcat`.
+After a pull on master (a merge, or a rebase), that hook runs `sync --all` and
+then `verify`, so the browser's ScriptCat runs what master has; it prints one
+line and never fails the pull. It skips with a note when `*.user.js` files have
+uncommitted changes or the bridge is not connected, and stays silent on
+machines without the bridge's control token. Under a global `core.hooksPath`,
+that directory needs forwarders for these two hooks as well.
 
 ## Integration details and troubleshooting
 

@@ -1,6 +1,8 @@
 import http from "node:http";
 import { readFile, readdir, mkdir, writeFile, chmod, realpath } from "node:fs/promises";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { homedir } from "node:os";
 import { dirname, resolve, relative, isAbsolute } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -49,6 +51,31 @@ async function scriptFile(input) {
     throw new Error("Missing userscript metadata");
   }
   return { path, script };
+}
+
+// Compares every root script with the copy ScriptCat runs, read through its
+// external access (sctl; Ego blocks extension pages). Returns one row per file:
+// ok, differs (installed version shown), missing, or duplicate.
+export async function verify() {
+  const run = promisify(execFile);
+  const sctl = async (args) => (await run("sctl", args, { maxBuffer: 64 << 20 })).stdout;
+  const sha = (text) => createHash("sha256").update(text).digest("hex");
+  const listed = JSON.parse(await sctl(["get", "-o", "json"]));
+  const installed = Array.isArray(listed) ? listed : listed.scripts || [];
+  const files = (await readdir(root)).filter((name) => name.endsWith(".user.js")).sort();
+  const rows = [];
+  for (const file of files) {
+    const source = await readFile(resolve(root, file), "utf8");
+    const name = source.match(/^\/\/\s*@name\s+(.+?)\s*$/m)?.[1];
+    const copies = installed.filter((s) => s.name === name);
+    if (copies.length !== 1) {
+      rows.push({ file, state: copies.length ? "duplicate" : "missing" });
+      continue;
+    }
+    const same = sha(await sctl(["get", copies[0].uuid, "-o", "source"])) === sha(source);
+    rows.push({ file, state: same ? "ok" : "differs", installed: copies[0].version });
+  }
+  return rows;
 }
 
 async function serve() {
@@ -230,9 +257,15 @@ if (
       console.log(JSON.stringify({ synced: files.length }));
     } else if (command === "sync" && file)
       console.log(JSON.stringify(await control("sync", { file }), null, 2));
-    else
+    else if (command === "verify") {
+      const rows = await verify();
+      for (const row of rows.filter((r) => r.state !== "ok")) console.log(JSON.stringify(row));
+      const bad = rows.filter((r) => r.state !== "ok").length;
+      console.log(JSON.stringify({ verified: rows.length - bad, mismatched: bad }));
+      if (bad) process.exitCode = 1;
+    } else
       throw new Error(
-        "Usage: node tools/scriptcat.mjs serve|status|sync <file.user.js>|sync --all",
+        "Usage: node tools/scriptcat.mjs serve|status|sync <file.user.js>|sync --all|verify",
       );
   } catch (error) {
     console.error(error.message);

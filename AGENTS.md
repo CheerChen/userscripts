@@ -10,10 +10,12 @@
   running service when connected; do not start competing servers or install a
   duplicate copy of the same script.
 - Iterate through local edit → ScriptCat sync → installed-source SHA-256 check
-  (read through sctl; Ego blocks extension pages)
-  → real document reload → browser interaction → result verification. WebSocket
-  delivery is not an installation acknowledgement. Sync explicitly per change;
-  the bridge does not watch files.
+  (read through sctl; Ego blocks extension pages) → real document reload →
+  browser interaction → result verification. WebSocket delivery is not an
+  installation acknowledgement. Sync explicitly per change; the bridge does not
+  watch files. A pull on master syncs and verifies through the post-merge /
+  post-rewrite hook; if it reports a skip, run `node tools/scriptcat.mjs sync
+  --all` yourself. Run `npm run verify` before relying on Ego's installed copy.
 - Add or extend repeatable browser regression coverage for changed features.
   Test the real userscript-manager sandbox and GM APIs rather than injecting
   source into the page as a substitute for installation.
