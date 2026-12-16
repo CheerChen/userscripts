@@ -11,7 +11,7 @@ import { clipboardHtml, clipboardText, clearClipboardForTest, withMacClipboard }
 // a Confluence page; and the backlog multi-select toolbar (icon-only native
 // buttons plus "copy keys & titles", one line per selected issue). Expected titles come from the REST APIs, not the page.
 // Read-only: opens menus and copies; never edits content. Needs an
-// authenticated Jira tab and the ScriptCat options page in the space. Output is
+// authenticated Jira tab in the space, and sctl paired with ScriptCat. Output is
 // status only, never titles or URLs. Requires macOS (clipboard guard).
 //
 //   npm run test:atlassian -- <ego-space-id>
@@ -38,7 +38,7 @@ async function main() {
   const richHtml = (key, title, url) => '<a href="' + esc(url) + '">' + esc(key || title) + "</a>" + (key ? " " + esc(title) : "");
 
   await control("sync", { file });
-  const loaded = await egoRun(installed, { space, name: "Confluence Jira 复制标题和链接", version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1], expected: hash });
+  const loaded = await installed({ space, name: "Confluence Jira 复制标题和链接", version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1], expected: hash });
   if (loaded.hash !== hash) throw new Error("Installed source differs from repository");
 
   // Open the "…" menu through its trigger, check the entry, click one format,

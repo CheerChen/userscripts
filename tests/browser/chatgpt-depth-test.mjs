@@ -5,7 +5,7 @@ import { control, root } from "../../tools/scriptcat.mjs";
 import { egoRun, installed } from "./ego-test.mjs";
 
 // Real-page regression for chatgpt-conversation-depth.user.js. Needs a
-// logged-in chatgpt.com page (any) and the ScriptCat options page in the space.
+// logged-in chatgpt.com page (any) in the space, and sctl paired with ScriptCat.
 //   1. Every badge in view matches an independently computed depth (visible
 //      branch from current_node) and turns fresh.
 //   2. A reload with a warm cache sends no conversation-detail request; the
@@ -21,7 +21,7 @@ const file = "chatgpt-conversation-depth.user.js";
 const source = await readFile(resolve(root, file), "utf8");
 const hash = createHash("sha256").update(source).digest("hex");
 await control("sync", { file });
-const loaded = await egoRun(installed, {
+const loaded = await installed({
   space,
   name: "ChatGPT 会话清理助手",
   version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1],

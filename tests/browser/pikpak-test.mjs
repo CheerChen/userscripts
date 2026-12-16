@@ -164,7 +164,7 @@ async function fixtureSelection(ids, menu=false) {
 try {
   if(!(await control('status')).connected) throw new Error('ScriptCat is disconnected');
   await control('sync',{file:'pikpak-aria2-helper.user.js'});
-  const loaded=await egoRun(installed,{space,name:'PikPak Aria2 助手',version,expected:hash(source)});
+  const loaded=await installed({space,name:'PikPak Aria2 助手',version,expected:hash(source)});
   assert.equal(loaded.hash,hash(source),'Production installed-source mismatch');
   real=await egoRun(async ({space})=>{
     const task=await taskSpace(space),tab=(await task.tabs()).find(t=>/^https:\/\/mypikpak\.com\/drive\//.test(t.url));
@@ -310,7 +310,7 @@ try {
   await writeFile(resolve(root,fixtureFile),fixtureSource);
   fixtureSynced=true;
   await control('sync',{file:fixtureFile});
-  const fixture=await egoRun(installed,{space,name:fixtureName,version,expected:hash(fixtureSource)});
+  const fixture=await installed({space,name:fixtureName,version,expected:hash(fixtureSource)});
   assert.equal(fixture.hash,hash(fixtureSource));
   fixturePage=await egoRun(async ({space,url})=>{const p=await (await taskSpace(space)).newPage();await p.goto(url);await p.waitForSelector('loc=css:[data-pah-config=gear] a');return p.label;},{space,url:base+'/drive/all'});
   await configure(fixturePage,{rpcUrl:base+'/jsonrpc',rpcToken:'public-fixture-secret',downloadPath:'/',customParams:'split=2'});

@@ -1,8 +1,12 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { promisify } from "node:util";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { control, root } from "../../tools/scriptcat.mjs";
+
+const execFileAsync = promisify(execFile);
 
 // Ego diagnostics name the page's URL and title (meeting, issue, or folder names).
 // Keep failures to status text: drop URLs, titles, and anything the script printed.
@@ -45,83 +49,40 @@ export function egoRun(fn, data) {
   });
 }
 
-// Returns the installed source hash. With `expected`, keeps re-reading until the
-// manager has applied the sync (delivery has no acknowledgement) or times out.
-export async function installed({ space, name, version, expected }) {
-  const task = await taskSpace(space);
-  // egoRun serializes this function alone, so module helpers are not in scope.
-  const tab = (await task.tabs()).find((tab) =>
-    /^chrome-extension:\/\/(ndcooeababalnlpkfedmmbbbgkljhpjf|jaehimmlecjmebpekkipmpmbpfhdacom)\/src\/options.html/.test(tab.url),
-  );
-  if (!tab)
-    throw new Error("Keep the ScriptCat options page open in this task space");
-  const page = tab.label ? task.page(tab.label) : await task.adopt(tab.page);
-  const list = tab.url.split("#")[0];
+// Returns the installed source hash, read through ScriptCat's external access
+// (sctl), because Ego does not let automation open extension pages. Needs a
+// running `sctl serve` paired with this ScriptCat, with source reading allowed.
+// `name` may be the default @name or a localized one. With `expected`, keeps
+// re-reading until the manager has applied the sync (delivery has no
+// acknowledgement) or times out.
+export async function installed({ name, version, expected }) {
+  const sctl = async (args) => {
+    try {
+      return (await execFileAsync("sctl", args, { maxBuffer: 64 << 20 })).stdout;
+    } catch (error) {
+      throw new Error(`sctl ${args[0]} failed: run \`sctl serve\`, pair ScriptCat under Tools › External Access, and allow source reading (${String(error.stderr || error.message).trim().split("\n")[0]})`);
+    }
+  };
   const deadline = Date.now() + 20000;
   let result;
   do {
-    await page.goto(list);
-    await page.waitForFunction(
-      ({ name, version }) => {
-        // ScriptCat 1.4 lists scripts in a table; later versions use row divs.
-        const rowText = (a) => (a.closest("tr") || a.closest('[role="button"]'))?.textContent || "";
-        const exact = new RegExp("(^|[^\\d.])" + version.replace(/\./g, "\\.") + "($|[^\\d.])");
-        return [...document.querySelectorAll("a")].some(
-          (a) => a.textContent.trim() === name && exact.test(rowText(a)),
-        );
-      },
-      { name, version },
-      { timeout: 15000 },
-    );
-    const links = await page.evaluate(
-      (name) =>
-        [...document.querySelectorAll("a")]
-          .filter((a) => a.textContent.trim() === name)
-          .map((a) => a.href),
-      name,
-    );
-    if (links.length !== 1)
-      throw new Error(`Expected exactly one installed "${name}", found ${links.length}`);
-    await page.goto(links[0]);
-    await page.waitForSelector("loc=css:.monaco-editor", { state: "visible" });
-    result = await page.evaluate(async () => {
-      // ScriptCat 1.4's editor does not expose window.monaco. Read its loaded code prop;
-      // this is diagnostic only, never an alternative route for installing a script.
-      let source;
-      for (
-        let element = document.querySelector(".monaco-editor");
-        element && !source;
-        element = element.parentElement
-      ) {
-        const key = Object.keys(element).find((key) =>
-          key.startsWith("__reactFiber"),
-        );
-        for (
-          let fiber = key && element[key], depth = 0;
-          fiber && depth < 12;
-          fiber = fiber.return, depth++
-        ) {
-          if (fiber.memoizedProps?.code?.includes("==UserScript==")) {
-            source = fiber.memoizedProps.code;
-            break;
-          }
-        }
-      }
-      if (!source)
-        throw new Error("Cannot read installed source from ScriptCat editor");
-      const bytes = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(source),
-      );
-      return {
-        hash: [...new Uint8Array(bytes)]
-          .map((byte) => byte.toString(16).padStart(2, "0"))
-          .join(""),
-      };
-    });
-    if (!expected || result.hash === expected) break;
+    const listed = JSON.parse(await sctl(["get", "-o", "json"]));
+    const scripts = Array.isArray(listed) ? listed : listed.scripts || [];
+    const matches = [];
+    for (const script of scripts.filter((s) => s.version === version)) {
+      const source = await sctl(["get", script.uuid, "-o", "source"]);
+      const names = [...source.matchAll(/^\/\/\s*@name(?::[\w-]+)?\s+(.+?)\s*$/gm)].map((m) => m[1]);
+      if (script.name === name || names.includes(name)) matches.push(source);
+    }
+    if (matches.length > 1)
+      throw new Error(`Expected exactly one installed "${name}", found ${matches.length}`);
+    if (matches.length === 1) {
+      result = { hash: createHash("sha256").update(matches[0]).digest("hex") };
+      if (!expected || result.hash === expected) break;
+    }
     await new Promise((accept) => setTimeout(accept, 500));
   } while (Date.now() < deadline);
+  if (!result) throw new Error(`"${name}" ${version} is not installed in ScriptCat`);
   return result;
 }
 
@@ -298,7 +259,7 @@ async function main() {
     await control("sync", { file });
     const { createHash } = await import("node:crypto");
     const hash = (source) => createHash("sha256").update(source).digest("hex");
-    const v1 = await egoRun(installed, { space, name, version: "1.0.0", expected: hash(template) });
+    const v1 = await installed({ space, name, version: "1.0.0", expected: hash(template) });
     if (v1.hash !== hash(template))
       throw new Error("Installed v1 source differs from the local file");
     const first = await egoRun(verify, { space, revision: "v1", create: true });
@@ -312,7 +273,7 @@ async function main() {
     // An explicit second sync must update the same installation in place.
     await writeFile(resolve(root, file), updated);
     await control("sync", { file });
-    const v2 = await egoRun(installed, { space, name, version: "1.0.1", expected: hash(updated) });
+    const v2 = await installed({ space, name, version: "1.0.1", expected: hash(updated) });
     if (v2.hash !== hash(updated))
       throw new Error("Installed v2 source differs from the updated file");
     const second = await egoRun(verify, {

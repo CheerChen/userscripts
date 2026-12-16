@@ -21,7 +21,7 @@ const file = "github-repo-jump.user.js";
 const source = await readFile(resolve(root, file), "utf8");
 const hash = createHash("sha256").update(source).digest("hex");
 await control("sync", { file });
-const loaded = await egoRun(installed, {
+const loaded = await installed({
   space,
   name: "GitHub 仓库快速跳转",
   version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1],

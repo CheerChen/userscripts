@@ -30,7 +30,22 @@ Only one ScriptCat instance can connect to this bridge at a time.
 For browser work, read Ego's installed `ego-browser` skill and use its ownership
 and task-space APIs. Reuse the authorized space; do not launch a separate
 Playwright profile or assume that another space has the same login state.
-Keep ScriptCat's options page open in that space for installed-source checks.
+
+Ego does not let automation operate extension pages, so tests read the
+installed source through ScriptCat's external access instead
+([sctl](https://docs.scriptcat.org/docs/use/sctl/), ScriptCat 1.5+). Set it up
+once per machine:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/scriptscat/sctl/main/scripts/install.sh | sh
+sctl serve            # keep running, or: sctl service install
+sctl connect          # enter the one-time code under Tools › External Access
+sctl status           # extension connected: true
+```
+
+In the External Access card, set **Source reading** to "Allow directly" so
+tests run unattended; keep **Write operations** on manual approval, since
+installs go through the VSCode bridge above.
 
 ## Iteration and verification
 
@@ -128,8 +143,8 @@ the new fixture test; otherwise both copies inject into the fixture page. The
 production userscript paths are unchanged, so their installed IDs stay stable.
 If the optional login service is configured, update its script path as below.
 
-Teams tests require an authenticated Teams page and ScriptCat options tab in
-the same agent-controlled space. The entry test expects the Chinese recap UI,
+Teams tests require an authenticated Teams page in the agent-controlled
+space. The entry test expects the Chinese recap UI,
 at least two accessible transcripts, and one meeting with a recording. It
 selects meetings dynamically, checks exact titles and complete API results,
 verifies the downloaded TXT/JSON, and removes private temporary files in a
@@ -174,9 +189,8 @@ native pasteboard item's typed data in memory using
 [NSPasteboardItem](https://developer.apple.com/documentation/appkit/nspasteboarditem),
 and restores it when the child test succeeds or fails. A fresh sentinel prevents
 stale clipboard content from passing. The target page must be brought to the
-foreground before activating Copy: checking ScriptCat's editor can leave the
-options tab active, and the Clipboard API requires the target document to have
-focus. No clipboard contents or internal page identities are printed or saved.
+foreground before activating Copy: the Clipboard API requires the target
+document to have focus. No clipboard contents or internal page identities are printed or saved.
 
 Existing Manebi smoke tests can be run separately:
 
@@ -266,9 +280,12 @@ to a global hooks directory, that directory's pre-push must hand its stdin to
   then reload the actual document that owns the script, including the iframe.
   For same-URL reloads, wait for `performance.timeOrigin` to change before
   accepting selectors that could still belong to the old document.
-- **Source verification fails:** ScriptCat 1.4 does not expose `window.monaco`;
-  the test reads the editor's React `code` prop. Future editor versions may
-  require updating this diagnostic, not bypassing the manager's installation.
+- **Source verification fails:** `sctl status` must show the extension
+  connected. A rejected pairing (`hmac_mismatch` in sctl's log) means sctl is
+  older than the extension; reinstall sctl and pair again. "Not installed"
+  means ScriptCat holds a different `@version`: sync the script first.
+  Fixture removal (`test:ego`, `test:pikpak`) still uses the options page,
+  which Ego currently blocks.
 - **Cross-origin iframe:** Teams iframe `src` can be unset. The iframe test
   discovers the actual target through CDP and uses a bounded child session,
   detaching it in `finally`. Reload the child through its own runtime;
@@ -328,5 +345,5 @@ start at the next login. Change that startup preference only when requested.
 - [ScriptCat development workflow](https://docs.scriptcat.org/docs/use/vscode/)
 - [VSCode connection E2E test](https://github.com/scriptscat/scriptcat/blob/v1.4.0/e2e/vscode-connect.spec.ts)
 - [Protocol receiver](https://github.com/scriptscat/scriptcat/blob/v1.4.0/src/app/service/offscreen/vscode-connect.ts)
-- ScriptCat Beta 1.5 has a separate [sctl CLI/MCP channel](https://docs.scriptcat.org/docs/use/external-access/);
-  it is not needed for this stable-version bridge.
+- [ScriptCat external access (sctl)](https://docs.scriptcat.org/docs/use/external-access/):
+  used read-only for installed-source checks.

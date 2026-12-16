@@ -20,7 +20,7 @@ const funds = Object.fromEntries([...source.match(/const FUNDS = \{([\s\S]*?)\n\
 if (!Object.keys(funds).length) throw new Error("FUNDS table not found in source");
 
 await control("sync", { file });
-const loaded = await egoRun(installed, {
+const loaded = await installed({
   space,
   name: "JIS 企业年金买卖点图表",
   version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1],

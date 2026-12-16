@@ -6,8 +6,8 @@ import { egoRun, installed } from "./ego-test.mjs";
 
 // Real-page regression for the Confluence quick search part of
 // jira-frequent-epics.user.js. Read-only: types into the top bar search, never
-// opens a result. Needs an authenticated Confluence tab and the ScriptCat
-// options page in the space. Queries are picked from your own recently viewed
+// opens a result. Needs an authenticated Confluence tab in the space, and
+// sctl paired with ScriptCat. Queries are picked from your own recently viewed
 // pages; output is counts/status only, never titles or space keys.
 //
 //   npm run test:confluence-search -- <ego-space-id>
@@ -19,7 +19,7 @@ const file = "jira-frequent-epics.user.js";
 const source = await readFile(resolve(root, file), "utf8");
 const hash = createHash("sha256").update(source).digest("hex");
 await control("sync", { file });
-const loaded = await egoRun(installed, {
+const loaded = await installed({
   space,
   name: "Confluence Jira 常用优先",
   version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1],

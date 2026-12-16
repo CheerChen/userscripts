@@ -8,7 +8,7 @@ import { egoRun, installed } from "./ego-test.mjs";
 // backlog "+ Epic" dropdown and the issue breadcrumb parent switcher, compares
 // their first ten options (Jira shows five) with an independently computed ranking, and closes
 // them with Escape without choosing anything. Needs an authenticated Jira tab
-// (any page on the site) and the ScriptCat options page in the space.
+// (any page on the site) in the space, and sctl paired with ScriptCat.
 // Output is counts/status only, never issue keys or titles.
 //
 //   npm run test:jira-epics -- <ego-space-id>
@@ -20,7 +20,7 @@ const file = "jira-frequent-epics.user.js";
 const source = await readFile(resolve(root, file), "utf8");
 const hash = createHash("sha256").update(source).digest("hex");
 await control("sync", { file });
-const loaded = await egoRun(installed, {
+const loaded = await installed({
   space,
   name: "Confluence Jira 常用优先",
   version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1],

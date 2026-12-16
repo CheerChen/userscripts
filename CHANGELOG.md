@@ -55,17 +55,6 @@
 - Hover over the floating button to preview space, then review duplicates and ads before moving files to the trash. Expand the final list to check every path and exact byte count.
 - Preselect small videos with spaced-out domain names or promotional slogans as ads, even without three matching folders.
 
-## PikPak Folder Analyzer
-
-### v0.1.5 (2026-12-15)
-- Retired the toolbar and chart dependencies. The metadata-only update leaves existing installs inactive. Use Disk usage in PikPak Cleaner.
-
-### v0.1.4 (2026-12-10)
-- Add a Japanese name and description.
-
-### v0.1.3 (2026-12-10)
-- Pin React and ReactDOM to 18.3.1 in `@require` instead of the floating `@18` tag, so every install loads the same library code.
-
 ---
 
 ## ChatGPT Chat Cleaner

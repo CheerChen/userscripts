@@ -10,6 +10,7 @@
   running service when connected; do not start competing servers or install a
   duplicate copy of the same script.
 - Iterate through local edit → ScriptCat sync → installed-source SHA-256 check
+  (read through sctl; Ego blocks extension pages)
   → real document reload → browser interaction → result verification. WebSocket
   delivery is not an installation acknowledgement. Sync explicitly per change;
   the bridge does not watch files.

@@ -19,7 +19,7 @@ const file = "tokaitokyo-trade-chart.user.js";
 const source = await readFile(resolve(root, file), "utf8");
 const hash = createHash("sha256").update(source).digest("hex");
 await control("sync", { file });
-const loaded = await egoRun(installed, {
+const loaded = await installed({
   space,
   name: "东海东京证券 买卖点图表",
   version: source.match(/^\/\/\s*@version\s+(\S+)/m)[1],
