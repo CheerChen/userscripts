@@ -98,6 +98,25 @@ const result = await egoRun(async (input) => {
   const plain = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/@@@(end)?hl@@@/g, "");
   const box = 'loc=role:combobox[name="検索"]';
   await page.waitForSelector(box, { timeout: 20000 });
+  // The search box is tinted, closed or open; the dropdown never is.
+  const tinted = () => page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.backgroundColor = "var(--ds-background-accent-blue-subtlest, #e9f2ff)";
+    const tint = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const has = (id) => { const e = document.querySelector(`[data-testid="${id}"]`); return !!e && getComputedStyle(e).backgroundColor === tint; };
+    return { box: has("search-input-container"), dropdown: has("search-dialog") };
+  });
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-cjff-ready"), undefined, { timeout: 10000 }).catch(() => {});
+  const tint = { closed: await tinted() };
+  // Empty dropdown: recently viewed items only, no suggestions, recommended
+  // pages or recent searches.
+  await page.click(box);
+  await page.waitForSelector('[data-testid="search-dialog"] [id^="recentActivities:"]', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const extras = await page.evaluate(() => [...document.querySelectorAll('[data-testid="search-dialog-result-link"]')]
+    .filter((r) => !r.id.startsWith("recentActivities:")).length);
+  await page.keyboard.press("Escape");
   const checks = [];
   for (const query of queries) {
     await page.evaluate(() => { window.__cfsTest = []; });
@@ -117,6 +136,7 @@ const result = await egoRun(async (input) => {
     const supplied = (r) => !query.startsWith("*") && r.id.startsWith("searchResults:") && seen.ids.includes(r.id.slice(14));
     const marksMatch = rows.every((r) => r.marked === supplied(r) && (!r.marked || r.title.length > 0));
     const marked = rows.filter((r) => r.marked).length;
+    tint.typed ??= await tinted();
     const request = JSON.parse(seen.body);
     const send = (mutate) => { const copy = JSON.parse(seen.body); mutate(copy.variables); return xhr("POST", seen.url, JSON.stringify(copy), { "content-type": "application/json", ...seen.headers }); };
     // Suggested space: kept only when it is in scope or its name has every word.
@@ -187,7 +207,7 @@ const result = await egoRun(async (input) => {
   searchPage.escape = escaped.get("text") === inside && !escaped.has("spaces") && !escaped.has("product");
 
   await page.goto(original);
-  return { hooked, cacheMatches, scope: scope.length, checks, searchPage };
+  return { hooked, cacheMatches, scope: scope.length, tint, extras, checks, searchPage };
 }, { space });
 
 // Jira: work items scoped to Jira's own recent projects, same tiers and marks.
@@ -249,6 +269,25 @@ const jira = await egoRun(async (input) => {
   const plain = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/@@@(end)?hl@@@/g, "");
   const INPUT = 'input[placeholder="Search"], input[placeholder="検索"]';
   await page.waitForSelector(INPUT, { timeout: 20000 });
+  // The search box is tinted, closed or open; the dropdown never is.
+  const tinted = () => page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.backgroundColor = "var(--ds-background-accent-blue-subtlest, #e9f2ff)";
+    const tint = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const has = (id) => { const e = document.querySelector(`[data-testid="${id}"]`); return !!e && getComputedStyle(e).backgroundColor === tint; };
+    return { box: has("search-input-container"), dropdown: has("search-dialog") };
+  });
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-cjff-ready"), undefined, { timeout: 10000 }).catch(() => {});
+  const tint = { closed: await tinted() };
+  // Empty dropdown: recently viewed items only, no suggestions, recommended
+  // pages or recent searches.
+  await page.click(INPUT);
+  await page.waitForSelector('[data-testid="search-dialog"] [id^="recentActivities:"]', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const extras = await page.evaluate(() => [...document.querySelectorAll('[data-testid="search-dialog-result-link"]')]
+    .filter((r) => !r.id.startsWith("recentActivities:")).length);
+  await page.keyboard.press("Escape");
   const checks = [];
   for (const query of queries) {
     await page.evaluate((sel) => { window.__qsTest = []; const i = document.querySelector(sel); i.focus(); i.click(); }, INPUT);
@@ -262,6 +301,7 @@ const jira = await egoRun(async (input) => {
       .map((r) => ({ id: r.id, marked: r.hasAttribute("data-cjff-tier"), title: r.title })));
     const supplied = (r) => !query.startsWith("*") && r.id.startsWith("searchResults:") && seen.ids.includes(r.id.slice(14));
     const marksMatch = rows.every((r) => r.marked === supplied(r) && (!r.marked || r.title.length > 0));
+    tint.typed ??= await tinted();
     const send = (mutate) => { const copy = JSON.parse(seen.body); mutate(copy.variables); return xhr("POST", seen.url, JSON.stringify(copy), seen.headers); };
     const scoped = (v) => { v.jiraFilters.issueFilter.projectARIs = scope; };
     // Jira ranks identical requests slightly differently each time, so instead
@@ -297,7 +337,7 @@ const jira = await egoRun(async (input) => {
     await page.keyboard.press("Escape");
   }
   await page.goto(original);
-  return { cacheMatches, scope: scope.length, checks };
+  return { cacheMatches, scope: scope.length, tint, extras, checks };
 }, { space });
 
 const fail = [];
@@ -318,6 +358,13 @@ for (const c of jira.checks || []) {
   if (!c.marksMatch) fail.push("jira " + c.kind + ": row marks differ from the rows the script supplied");
 }
 if (!jira.skipped && (jira.checks || []).length < 2) fail.push("jira: could not pick queries from your history");
+for (const [name, r] of [["confluence", result], ["jira", jira]]) {
+  if (r.extras) fail.push(`${name}: empty dropdown still shows ${r.extras} rows other than recently viewed`);
+  for (const [state, t] of Object.entries(r.tint || {})) {
+    if (!t.box) fail.push(`${name}: search box is not tinted (${state})`);
+    if (t.dropdown) fail.push(`${name}: dropdown itself is tinted (${state})`);
+  }
+}
 console.log(JSON.stringify({ installed: "verified", confluence: result, jira, result: fail.length ? "fail" : "pass" }));
 if (fail.length) {
   console.error(fail.join("\n"));

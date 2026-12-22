@@ -105,6 +105,10 @@ Formerly ChatGPT Conversation Depth.
 
 ## Confluence Jira Frequent First (formerly Jira Frequent Epics)
 
+### v0.4.0 (2026-12-22)
+- The top bar search box has a faint blue background in Confluence and Jira, so you can see the script is working without opening it. No tint means the script has no spaces or projects to limit the search to. The list shown before you type is Atlassian's own and stays unmarked.
+- The dropdown no longer shows suggested queries, recommended pages or recent searches, in Confluence and Jira. What you recently viewed stays. Your stored recent searches are not deleted, but new ones are not recorded while the script runs.
+
 ### v0.3.0 (2026-12-16)
 - Jira's top bar quick search gets the same treatment for work items: limited to Jira's own recent projects, with items updated in the last 90 days and title matches first, other projects' items last and only when their title matches, and the same faint background on the rows the script supplied.
 - Boards, filters and projects in that dropdown, and the work item search page opened with Enter, are left alone. `*` searches everything as before.

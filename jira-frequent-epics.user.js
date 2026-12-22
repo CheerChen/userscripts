@@ -4,7 +4,7 @@
 // @name:ja      Confluence Jira よく使うもの優先
 // @name:zh-CN   Confluence Jira 常用优先
 // @namespace    https://github.com/CheerChen
-// @version      0.3.0
+// @version      0.4.0
 // @description  Puts what you use first. Jira epic pickers list your ten most-used epics instead of the five newest; the top bar quick search keeps to the Confluence spaces you read most or your recent Jira projects, with items updated in the last 90 days and title matches first.
 // @description:en Puts what you use first. Jira epic pickers list your ten most-used epics instead of the five newest; the top bar quick search keeps to the Confluence spaces you read most or your recent Jira projects, with items updated in the last 90 days and title matches first.
 // @description:ja よく使うものを先頭に表示します。Jira のエピック選択では新しい 5 件ではなく自分がよく使うエピック 10 件を、上部バーのクイック検索では、Confluence はよく見るスペース、Jira は最近のプロジェクトに絞り、直近 90 日に更新されたものとタイトル一致を優先して表示します。
@@ -63,10 +63,18 @@
     // Rows the script supplied get a faint tint and a tooltip naming
     // their tier; the dropdown's own rows (recently viewed pages, recent
     // queries, the space suggestion) stay unmarked.
+    // The search box has the same tint all the time, open or closed: the script
+    // runs here and knows what to limit a search to. The list shown before
+    // anything is typed is Atlassian's own and stays unmarked.
     // Jira's quick search gets the same three searches and tiers for work items,
     // scoped to Jira's own recent projects instead of inferred spaces. Its other
     // suggestions (boards, filters, projects) and the issue search page are
     // left alone.
+    // Before anything is typed, both dropdowns also offer suggested queries,
+    // recommended pages and recent searches. Those are emptied at their source
+    // (two requests, and two localStorage entries the page reads), so the
+    // dropdown renders without them and arrow keys have no hidden rows to visit.
+    // What you recently viewed stays.
     const IN_WIKI = location.pathname.startsWith('/wiki');
     const SEARCH_DAYS = 90;
     const SEARCH_WIDE = 20;
@@ -248,6 +256,42 @@
         }
     }
 
+    // ---- extras in the empty dropdown ----
+
+    const EXTRAS = {
+        KnowledgeDiscoveryZeroQueriesV1: (json) => { json.data.knowledgeDiscovery.zeroQueriesV1.zeroQueries = []; },
+        QuickFindRecommendedDocumentsQuery: (json) => { json.data.contextService.quickfindUserRecommendations = []; },
+    };
+    const RECENT_SEARCHES = 'atlassian.unified-search.recent-searches';
+    const RECOMMENDED_CACHE = 'quick-find-recommended-documents';
+
+    async function emptied(response, empty) {
+        if (!response.ok) return response;
+        try {
+            const json = await response.clone().json();
+            empty(json);
+            return new Response(JSON.stringify(json), {
+                status: response.status,
+                statusText: response.statusText,
+                headers: response.headers,
+            });
+        } catch {
+            return response;
+        }
+    }
+
+    // Recent searches are neither read nor written, so the stored ones survive
+    // untouched and return if the script is removed.
+    function hideStoredExtras() {
+        const { getItem, setItem } = Storage.prototype;
+        Storage.prototype.getItem = function (key) {
+            return key === RECENT_SEARCHES || key === RECOMMENDED_CACHE ? null : getItem.apply(this, arguments);
+        };
+        Storage.prototype.setItem = function (key) {
+            if (key !== RECENT_SEARCHES) setItem.apply(this, arguments);
+        };
+    }
+
     // ---- quick search (Confluence pages, Jira work items) ----
 
     function quickFind(url, body) {
@@ -401,6 +445,7 @@
     };
     const ROW = '[data-testid="search-dialog-result-link"]';
     const MARK = 'data-cjff-tier';
+    const READY = 'data-cjff-ready';
     let marks = new Map();
 
     // Search rows carry "searchResults:<ARI>" as their id; rows from the
@@ -423,7 +468,8 @@
     function watchMarks() {
         const style = document.createElement('style');
         // A faint tint; hover and keyboard selection keep Confluence's own highlight.
-        style.textContent = `${ROW}[${MARK}]:not(:hover):not([aria-selected="true"]) { background-color: var(--ds-background-accent-blue-subtlest, #e9f2ff); }`;
+        style.textContent = `${ROW}[${MARK}]:not(:hover):not([aria-selected="true"]),
+            html[${READY}] [data-testid="search-input-container"] { background-color: var(--ds-background-accent-blue-subtlest, #e9f2ff); }`;
         (document.head || document.documentElement).appendChild(style);
         let queued = false;
         new MutationObserver(() => {
@@ -431,6 +477,16 @@
             queued = true;
             requestAnimationFrame(() => { queued = false; paintMarks(); });
         }).observe(document.documentElement, { childList: true, subtree: true });
+    }
+
+    // Without a scope searches go through unchanged, so nothing is claimed.
+    async function markReady() {
+        let scope = await searchScope();
+        if (!scope.length && inflight.size) { // Slower than USAGE_WAIT on a first visit.
+            await Promise.all(inflight.values());
+            scope = await searchScope();
+        }
+        if (scope.length) document.documentElement.setAttribute(READY, '');
     }
 
     async function searchFetch(self, input, init, found) {
@@ -469,6 +525,8 @@
 
     window.fetch = function (input, init) {
         const parts = requestParts(input, init);
+        const extra = parts?.url.pathname === '/gateway/api/graphql' && EXTRAS[parts.url.searchParams.get('q')];
+        if (extra) return pageFetch.apply(this, arguments).then((r) => emptied(r, extra));
         let found = null;
         try { found = parts && quickFind(parts.url, parts.body); } catch { /* not ours */ }
         if (found?.kind === 'space') return pageFetch.apply(this, arguments).then((r) => filterSpaces(r, found.query));
@@ -508,14 +566,15 @@
         return nativeSlice.apply(this, arguments);
     };
 
+    hideStoredExtras();
     if (IN_WIKI) watchSearchPage();
 
     // Warm the cache so the first open does not wait.
     // The project in the URL (/projects/KEY/… or /browse/KEY-123) warms its team counts too.
     const warm = () => {
         watchMarks();
-        if (IN_WIKI) { searchSpaces(); return; }
-        searchProjects();
+        markReady(); // Warms the spaces or projects too.
+        if (IN_WIKI) return;
         mineUsage();
         const project = location.pathname.match(/\/projects\/([A-Z][A-Z0-9_]*)\b/)?.[1]
             || location.pathname.match(/\/browse\/([A-Z][A-Z0-9_]*)-\d+/)?.[1];

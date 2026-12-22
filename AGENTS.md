@@ -96,7 +96,9 @@
   recently viewed pages, and the dropdown's results for queries taken from
   your history (inside the spaces, outside them, and the "*" escape) against
   an independent merge of the same three searches, plus the background marks
-  on exactly the rows the script supplied, and the suggested space against
+  on exactly the rows the script supplied, the search box
+  tinted before and after typing, only recently viewed items in the empty
+  dropdown, and the suggested space against
   the filter rule; then the search page opened with Enter (filters set once,
   "Clear filters" sticking across a reload, "*" stripped). Then the same tab
   in Jira: cached projects against Jira's recent projects, and the work item
