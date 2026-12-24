@@ -19,6 +19,7 @@
     "test:quick-search": "node tests/browser/quick-search-test.mjs",
     "test:chatgpt-depth": "node tests/browser/chatgpt-depth-test.mjs",
     "test:emby-stats": "node tests/browser/emby-stats-test.mjs",
+    "test:emby-fields": "node tests/browser/emby-fields-test.mjs",
     "test:smoke": "npm --prefix tests test",
     "check": "node tools/userscripts.mjs check",
     "build:subscription": "node tools/userscripts.mjs build-subscription",

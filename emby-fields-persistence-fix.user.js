@@ -11,7 +11,7 @@
 // @name:fr      Emby Correction de persistance des champs
 // @name:de      Emby Anzeigefelder-Persistenz-Fix
 // @namespace    https://github.com/CheerChen
-// @version      1.3.1
+// @version      2.0.0
 // @description  Prevents Emby from resetting Show Fields when switching views. Intercepts localStorage to backup and restore field settings. Supports copying field config across libraries.
 // @description:en  Prevents Emby from resetting Show Fields when switching views. Intercepts localStorage to backup and restore field settings. Supports copying field config across libraries.
 // @description:ja  Emby がビュー切替時に表示フィールドをリセットするのを防ぎます。localStorage を傍受してフィールド設定をバックアップ・復元します。ライブラリ間での設定コピーにも対応。
@@ -37,106 +37,89 @@
 (function () {
     'use strict';
 
-    const BACKUP_PREFIX = '__emby_fields_fix::';
+    // Emby keeps one Show Fields value per library page, shared by every view type:
+    //   {userId}-{libraryId}-{page}-{type}-fields   (e.g. "Name,Filename,ProductionYear")
+    //   {userId}-{libraryId}-{page}-{type}-imageType (primary, thumb, list, datagrid, ...)
+    // Its view settings dialog saves only the visible, checked fields, so switching to
+    // List writes "None" and switching to Table writes the table's defaults; switching
+    // back then shows those instead of what you had set for that view.
+    //
+    // This script keeps its own copy per view type and, when a fields write follows a
+    // view type change, puts back the copy saved for the new view type. Writes without
+    // a view change (ticking a field) are your choice and update that view's copy.
+    const STORE_PREFIX = '__emby_fields_fix::v2::';
+    const LEGACY_PREFIX = '__emby_fields_fix::';
     const FIELDS_SUFFIX = '-fields';
-    const DEFAULT_FIELDS = 'Name,ProductionYear';
-
-    // 判断是否是 fields key: {userId}-{libraryId}-{page}-{type}-fields
-    function isFieldsKey(key) {
-        return typeof key === 'string' && key.endsWith(FIELDS_SUFFIX);
-    }
-
-    function backupKey(key) {
-        return BACKUP_PREFIX + key;
-    }
+    const IMAGE_TYPE_SUFFIX = '-imageType';
+    // View type assumed while Emby has not stored one for the page: its default for
+    // movie libraries is the poster view.
+    const DEFAULT_VIEW = 'primary';
 
     const originalSetItem = Storage.prototype.setItem;
     const originalGetItem = Storage.prototype.getItem;
+    const originalRemoveItem = Storage.prototype.removeItem;
+    const get = key => originalGetItem.call(localStorage, key);
+    const put = (key, value) => originalSetItem.call(localStorage, key, value);
+
+    function isStoreKey(key) {
+        return typeof key === 'string' && key.startsWith(LEGACY_PREFIX);
+    }
+
+    // Emby's own fields key: {userId}-{libraryId}-{page}-{type}-fields
+    function isFieldsKey(key) {
+        return typeof key === 'string' && key.endsWith(FIELDS_SUFFIX) && !isStoreKey(key);
+    }
+
+    function isImageTypeKey(key) {
+        return typeof key === 'string' && key.endsWith(IMAGE_TYPE_SUFFIX) && !isStoreKey(key);
+    }
+
+    const baseOf = (key, suffix) => key.slice(0, -suffix.length);
+    const viewOf = base => get(base + IMAGE_TYPE_SUFFIX) || DEFAULT_VIEW;
+    const storeKey = (base, view) => `${STORE_PREFIX}${base}::${view}`;
+
+    // Pages whose view type changed since their last fields write.
+    const switched = new Set();
 
     Storage.prototype.setItem = function (key, value) {
-        if (this === localStorage && isFieldsKey(key)) {
-            const prev = originalGetItem.call(this, key);
-            const backup = originalGetItem.call(this, backupKey(key));
+        if (this !== localStorage) return originalSetItem.call(this, key, value);
 
-            // 如果新值是默认值（被重置），但我们有更丰富的备份，就阻止写入并恢复
-            if (
-                value === DEFAULT_FIELDS &&
-                prev &&
-                prev !== DEFAULT_FIELDS
-            ) {
-                console.log(
-                    '%c[Fields Fix] 阻止重置:',
-                    'color: #f90; font-weight: bold',
-                    key,
-                    '\n  被丢弃:', value,
-                    '\n  保留:', prev
-                );
-                // 确保备份是最新的
-                originalSetItem.call(this, backupKey(key), prev);
-                return; // 不执行写入，保留当前值
-            }
-
-            // 如果新值也是默认值，但之前没有非默认值，检查备份
-            if (
-                value === DEFAULT_FIELDS &&
-                (!prev || prev === DEFAULT_FIELDS) &&
-                backup &&
-                backup !== DEFAULT_FIELDS
-            ) {
-                console.log(
-                    '%c[Fields Fix] 从备份恢复:',
-                    'color: #0f0; font-weight: bold',
-                    key,
-                    '\n  恢复为:', backup
-                );
-                originalSetItem.call(this, key, backup);
-                return;
-            }
-
-            // 正常写入（用户主动修改），同时更新备份
-            if (value !== DEFAULT_FIELDS) {
-                originalSetItem.call(this, backupKey(key), value);
-                console.log(
-                    '%c[Fields Fix] 备份已更新:',
-                    'color: #0ff;',
-                    key,
-                    '→',
-                    value
-                );
-            }
+        if (isImageTypeKey(key)) {
+            const base = baseOf(key, IMAGE_TYPE_SUFFIX);
+            if (viewOf(base) !== String(value)) switched.add(base);
+            return originalSetItem.call(this, key, value);
         }
 
-        originalSetItem.call(this, key, value);
+        if (isFieldsKey(key)) {
+            const base = baseOf(key, FIELDS_SUFFIX);
+            const view = viewOf(base);
+            const saved = get(storeKey(base, view));
+            if (switched.delete(base) && saved !== null && saved !== value) {
+                console.log('%c[Fields Fix] view %s: restored %s (Emby wrote %s)', 'color:#0f0', view, saved, value);
+                return originalSetItem.call(this, key, saved);
+            }
+            put(storeKey(base, view), String(value));
+        }
+        return originalSetItem.call(this, key, value);
     };
 
-    // 页面加载时检查所有已有的 fields key，确保备份存在
-    window.addEventListener('DOMContentLoaded', () => {
+    // On load, make Emby's value match the copy saved for each page's current view type,
+    // and drop the 1.x backups, whose values cannot be told apart by view type.
+    (function syncOnLoad() {
+        const legacy = [];
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (isFieldsKey(key) && !key.startsWith(BACKUP_PREFIX)) {
-                const val = localStorage.getItem(key);
-                const bk = localStorage.getItem(backupKey(key));
-                if (val && val !== DEFAULT_FIELDS && (!bk || bk === DEFAULT_FIELDS)) {
-                    originalSetItem.call(localStorage, backupKey(key), val);
-                }
-                // 如果当前值是默认但备份有内容，恢复
-                if (
-                    (!val || val === DEFAULT_FIELDS) &&
-                    bk &&
-                    bk !== DEFAULT_FIELDS
-                ) {
-                    originalSetItem.call(localStorage, key, bk);
-                    console.log(
-                        '%c[Fields Fix] 页面加载恢复:',
-                        'color: #0f0; font-weight: bold',
-                        key,
-                        '→',
-                        bk
-                    );
-                }
-            }
+            if (isStoreKey(key) && !key.startsWith(STORE_PREFIX)) legacy.push(key);
+            if (!isFieldsKey(key)) continue;
+            const base = baseOf(key, FIELDS_SUFFIX);
+            const saved = get(storeKey(base, viewOf(base)));
+            if (saved !== null && saved !== get(key)) put(key, saved);
         }
-        console.log('%c[Fields Fix] 已激活', 'color: #0f0; font-size: 14px');
+        for (const key of legacy) originalRemoveItem.call(localStorage, key);
+    })();
+
+    window.addEventListener('DOMContentLoaded', () => {
+        console.log('%c[Fields Fix] active', 'color: #0f0; font-size: 14px');
         initCopyUI();
     });
 
@@ -178,41 +161,31 @@
         return i18n[getLang()][key] || i18n.en[key];
     }
 
-    // 从 localStorage keys 中提取所有 libraryId
-    function parseFieldsEntries() {
+    // Saved per-view entries: {base, view, value}; base is {userId}-{libraryId}-{page}-{type}.
+    function parseSavedEntries() {
         const entries = [];
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (isFieldsKey(key) && !key.startsWith(BACKUP_PREFIX)) {
-                entries.push({ key, value: localStorage.getItem(key) });
-            }
+            if (!key || !key.startsWith(STORE_PREFIX)) continue;
+            const rest = key.slice(STORE_PREFIX.length);
+            const sep = rest.lastIndexOf('::');
+            if (sep < 0) continue;
+            entries.push({ base: rest.slice(0, sep), view: rest.slice(sep + 2), value: get(key) });
         }
         return entries;
     }
 
-    // 从 fields key 中提取 libraryId（key 的第二段）
-    // key 格式: {userId}-{libraryId}-{page}-{type}-fields
-    // Emby ID 通常是无连字符的 hex 字符串，用 - 分隔各段
-    function extractSegments(key) {
-        // 去掉 -fields 后缀，按 - 拆分
-        const body = key.replace(/-fields$/, '');
-        const parts = body.split('-');
-        // Emby ID 是 32 位 hex，找到前两个匹配的段作为 userId 和 libraryId
-        // 简化处理：假设格式固定，取 parts[0] 为 userId, parts[1] 为 libraryId
-        // 后续为 page-type
+    // base = {userId}-{libraryId}-{page}-{type}. Emby IDs contain no hyphen.
+    function extractSegments(base) {
+        const parts = base.split('-');
         if (parts.length < 3) return null;
-        return {
-            userId: parts[0],
-            libraryId: parts[1],
-            rest: parts.slice(2).join('-'), // page-type
-        };
+        return { userId: parts[0], libraryId: parts[1], rest: parts.slice(2).join('-') };
     }
 
     function getUniqueLibraryIds() {
-        const entries = parseFieldsEntries();
         const libIds = new Set();
-        for (const { key } of entries) {
-            const seg = extractSegments(key);
+        for (const { base } of parseSavedEntries()) {
+            const seg = extractSegments(base);
             if (seg) libIds.add(seg.libraryId);
         }
         return [...libIds];
@@ -236,20 +209,19 @@
         return map;
     }
 
+    // Copy the source library's fields for every view type it has. The target keeps
+    // its view type and any view types the source has no fields for; Emby's own key
+    // is updated for the target's current view type so the change shows at once.
     function copyFieldsConfig(sourceLibId, targetLibIds) {
-        const entries = parseFieldsEntries();
         let count = 0;
-        for (const { key, value } of entries) {
-            const seg = extractSegments(key);
+        for (const { base, view, value } of parseSavedEntries()) {
+            const seg = extractSegments(base);
             if (!seg || seg.libraryId !== sourceLibId) continue;
-            if (value === DEFAULT_FIELDS) continue;
             for (const targetId of targetLibIds) {
                 if (targetId === sourceLibId) continue;
-                const newKey = key.replace(
-                    `${seg.userId}-${seg.libraryId}-`,
-                    `${seg.userId}-${targetId}-`
-                );
-                localStorage.setItem(newKey, value);
+                const targetBase = `${seg.userId}-${targetId}-${seg.rest}`;
+                put(storeKey(targetBase, view), value);
+                if (viewOf(targetBase) === view) put(targetBase + FIELDS_SUFFIX, value);
                 count++;
             }
         }

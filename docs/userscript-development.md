@@ -132,6 +132,13 @@ npm run test:chatgpt-depth -- <ego-space-id>
 # colour levels and hover text; both word clouds (input size, largest word = most
 # frequent, hover count); close.
 npm run test:emby-stats -- <ego-space-id> <emby-origin> [max-items]
+
+# Emby Show Fields per view type on two movie libraries (changes only this
+# browser's view settings for them and restores them afterwards): poster fields
+# survive List and Table and back, Table keeps its own, a reload keeps them, and
+# copying to the second library brings every view type while it keeps its view
+# type and its Thumb fields.
+npm run test:emby-fields -- <ego-space-id> <emby-origin>
 ```
 
 Use local edit → sync → installed-source verification → document reload →

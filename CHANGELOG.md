@@ -248,6 +248,11 @@ Formerly ChatGPT Conversation Depth.
 
 ## Emby Show Fields Persistence Fix
 
+### v2.0.0 (2026-12-24)
+- Keep Show Fields separately for each view type (Poster, Thumb, List, Table, …). Emby shares one value across view types and its settings dialog saves only the visible fields, so switching to List wrote "None" and switching to Table wrote the table's defaults; coming back then showed those. When a fields write follows a view type change, the fields saved for the new view type are put back. 1.x only blocked resets to the default fields, missed these writes, and could keep "None" so that posters showed no text at all.
+- Copy a library's fields for every view type it has. Targets keep their view type and the view types the source has no fields for; the current view's fields apply at once.
+- Breaking: 1.x backups are not read and are removed on first load; set the fields once more.
+
 ### v1.3.1 (2026-12-02)
 - Add @updateURL so installed copies follow updates from this repository.
 

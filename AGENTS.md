@@ -70,6 +70,11 @@
   Emby's own; the dialog analyzes on open; the release heatmap and both word clouds match an independent
   count of the largest movie library up to max-items. Read-only; needs a
   signed-in Emby web page in the space.
+- `npm run test:emby-fields -- <space-id> <emby-origin>`: Emby Show Fields per
+  view type: List and Table round trips, reload, and copying to a second library
+  (all view types copied; target keeps its view type and own view types).
+  Changes only this browser's view settings for two movie libraries and
+  restores them; needs a signed-in Emby web page in the space.
 - `npm --prefix tests ci` then `npm run test:smoke`: existing Manebi smoke tests.
   These do not replace browser tests for other scripts.
 - `npm run test:pikpak -- <space-id>`: native PikPak context menu and selection
