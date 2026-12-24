@@ -122,6 +122,16 @@ npm run test:chatgpt-depth -- <ego-space-id>
 # The test turns on the API debug window (localStorage chatgpt-depth-debug=1),
 # checks that the dialog scan classifies through /conversations/batch, and
 # removes the flag afterwards.
+
+# Emby Stats on a signed-in Emby server (read-only). The first screen must render
+# with the script on, with no react.js or library-CDN request. The toolbar button
+# appears once, last, Emby-styled, only in movie libraries. The largest movie
+# library up to max-items (default 1500) is analyzed and checked against an
+# independent count: it opens without a Start button; every heatmap cell against
+# an independent count by release month, every year newest first, year totals,
+# colour levels and hover text; both word clouds (input size, largest word = most
+# frequent, hover count); close.
+npm run test:emby-stats -- <ego-space-id> <emby-origin> [max-items]
 ```
 
 Use local edit → sync → installed-source verification → document reload →

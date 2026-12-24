@@ -64,6 +64,12 @@
   cleanup dialog's groups, first prompts and batch scan, and a warm reload that
   sends no conversation-detail request. Read-only (never archives or deletes);
   needs a logged-in chatgpt.com page in the space.
+- `npm run test:emby-stats -- <space-id> <emby-origin> [max-items]`: Emby Stats.
+  The first screen renders with the script on and loads no react.js or library
+  CDN; the toolbar button appears only in movie libraries, once, styled like
+  Emby's own; the dialog analyzes on open; the release heatmap and both word clouds match an independent
+  count of the largest movie library up to max-items. Read-only; needs a
+  signed-in Emby web page in the space.
 - `npm --prefix tests ci` then `npm run test:smoke`: existing Manebi smoke tests.
   These do not replace browser tests for other scripts.
 - `npm run test:pikpak -- <space-id>`: native PikPak context menu and selection

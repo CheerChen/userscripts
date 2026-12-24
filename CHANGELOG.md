@@ -2,6 +2,13 @@
 
 ## Emby Stats
 
+### v2.0.0 (2026-12-24)
+- Fix the Emby web app stopping on a blank first screen, mostly over slower connections. React, ReactDOM and ECharts registered themselves with Emby's module loader and broke its module resolution. The script no longer `@require`s any library.
+- Replace the floating 📊 button with a bar chart button at the end of the movie library toolbar, styled like Emby's Filter button and using Emby's Material icon font. It appears only in movie libraries.
+- Open the statistics in Emby's own dialog and spinner, and read items through Emby's API client. The analysis starts as soon as the dialog opens; the Start Analysis step is gone.
+- Replace the monthly line chart with a year × month heatmap of release dates, styled like a contributions calendar. Empty years stay visible, each row ends with the year's total, and hovering a cell shows its count. Items without a release date are reported, not silently dropped.
+- Keep the actor and series word clouds. wordcloud2.js still loads on first use, now run so that it cannot register with Emby's module loader. Hovering a word shows its count. If the library cannot be loaded, a weighted list is shown instead.
+
 ### v1.2.3 (2026-12-10)
 - Add a Japanese name and description.
 
