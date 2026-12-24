@@ -4,7 +4,7 @@
 // @name:ja      Emby 統計
 // @name:zh-CN   Emby 统计
 // @namespace    https://github.com/CheerChen
-// @version      2.0.0
+// @version      2.0.1
 // @description  Generates statistics for Emby libraries and displays them in charts.
 // @description:en Generates statistics for Emby libraries and displays them in charts.
 // @description:ja Emby のライブラリの統計を作成し、グラフで表示します。
@@ -419,7 +419,9 @@
     async function syncToolbarButton() {
         pending = false;
         const parentId = getParentIdFromUrl();
-        const toolbar = document.querySelector('.page:not(.hide) .itemsViewSettingsContainer');
+        // The visible toolbar belongs to the shown page and tab. Hidden pages are marked
+        // .hide (4.10.0) or .page-hidden (4.10.3), so visibility is the stable test.
+        const toolbar = [...document.querySelectorAll('.itemsViewSettingsContainer')].find(bar => bar.offsetParent);
         if (!parentId || !toolbar || toolbar.querySelector('.btnEmbyStats')) return;
         if (!(await checkMovieLibrary(parentId))) return;
         // The view may have changed while the library type was loading.
@@ -434,7 +436,8 @@
     }
 
     function initApp() {
-        new MutationObserver(scheduleSync).observe(document.body, { childList: true, subtree: true });
+        // Class changes too: switching pages or tabs can only toggle a hidden class.
+        new MutationObserver(scheduleSync).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
         window.addEventListener('hashchange', scheduleSync);
         scheduleSync();
     }

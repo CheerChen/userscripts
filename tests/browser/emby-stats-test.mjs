@@ -36,7 +36,7 @@ const start = await egoRun(async (input) => {
   const page = await task.newPage();
   await page.goto(input.origin + "/web/index.html");
   await page.waitForFunction(() => !!window.ApiClient?.getCurrentUserId?.()
-    && document.querySelector(".page:not(.hide) .card"), undefined, { timeout: 40000 });
+    && [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .card")].find((e) => e.offsetParent), undefined, { timeout: 40000 });
   await new Promise((r) => setTimeout(r, 1500));
   return page.evaluate(async (maxItems) => {
     const resources = performance.getEntriesByType("resource").map((r) => new URL(r.name));
@@ -75,18 +75,18 @@ const result = await egoRun(async (input) => {
   if (input.other) {
     await page.evaluate((h) => { location.hash = h; }, `#!/videos?serverId=${input.serverId}&parentId=${input.other}`);
     await page.waitForFunction((id) => location.hash.includes("parentId=" + id)
-      && document.querySelector(".page:not(.hide) .itemsViewSettingsContainer"), input.other, { timeout: 20000 }).catch(() => {});
+      && [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .itemsViewSettingsContainer")].find((e) => e.offsetParent), input.other, { timeout: 20000 }).catch(() => {});
     await new Promise((r) => setTimeout(r, 1500));
-    inOther = await page.evaluate(() => document.querySelectorAll(".page:not(.hide) .btnEmbyStats").length);
+    inOther = await page.evaluate(() => [...document.querySelectorAll(".btnEmbyStats")].filter((e) => e.offsetParent).length);
   }
   await page.evaluate((h) => { location.hash = h; }, `#!/videos?serverId=${input.serverId}&parentId=${input.library.id}`);
   await page.waitForFunction((id) => location.hash.includes("parentId=" + id)
-    && document.querySelector(".page:not(.hide) .itemsContainer .card"), input.library.id, { timeout: 20000 });
-  await page.waitForSelector("loc=css:.page:not(.hide) .itemsViewSettingsContainer .btnEmbyStats", { timeout: 10000 });
+    && [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .itemsContainer .card")].find((e) => e.offsetParent), input.library.id, { timeout: 20000 });
+  await page.waitForFunction(() => [...document.querySelectorAll(".btnEmbyStats")].some((e) => e.offsetParent), undefined, { timeout: 10000 });
   // Let the view finish routing first: a route change closes open dialogs.
   await new Promise((r) => setTimeout(r, 1000));
   const toolbar = await page.evaluate(() => {
-    const bar = document.querySelector(".page:not(.hide) .itemsViewSettingsContainer");
+    const bar = [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .itemsViewSettingsContainer")].find((e) => e.offsetParent);
     const b = bar.querySelector(".btnEmbyStats"), icon = b.querySelector(".md-icon");
     const ref = bar.querySelector(".btnViewSettings") || bar.querySelector(".btnFilter");
     const r = b.getBoundingClientRect(), rr = ref.getBoundingClientRect();
@@ -95,7 +95,7 @@ const result = await egoRun(async (input) => {
       refIconWidth: Math.round(ref.querySelector(".md-icon").getBoundingClientRect().width),
       sameRow: Math.abs(r.top - rr.top) < 2, sameSize: Math.abs(r.width - rr.width) < 2 && Math.abs(r.height - rr.height) < 2 };
   });
-  await page.evaluate(() => document.querySelector(".page:not(.hide) .btnEmbyStats").click());
+  await page.evaluate(() => [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .btnEmbyStats")].find((e) => e.offsetParent).click());
   // The analysis starts on its own when the dialog opens.
   await page.waitForSelector("#emby-stats-dialog .embyStats-heatmap", { timeout: 50000 });
 

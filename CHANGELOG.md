@@ -2,6 +2,9 @@
 
 ## Emby Stats
 
+### v2.0.1 (2026-12-25)
+- Show the toolbar button on Emby 4.10.3, which marks hidden pages with `page-hidden` instead of `hide`. The button now goes into the visible library toolbar, and page and tab switches are picked up from class changes.
+
 ### v2.0.0 (2026-12-24)
 - Fix the Emby web app stopping on a blank first screen, mostly over slower connections. React, ReactDOM and ECharts registered themselves with Emby's module loader and broke its module resolution. The script no longer `@require`s any library.
 - Replace the floating 📊 button with a bar chart button at the end of the movie library toolbar, styled like Emby's Filter button and using Emby's Material icon font. It appears only in movie libraries.

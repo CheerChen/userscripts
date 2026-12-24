@@ -38,12 +38,12 @@ const helpers = `
   const open = async (page, input, lib) => {
     await page.evaluate((h) => { location.hash = h; }, "#!/videos?serverId=" + input.serverId + "&parentId=" + lib);
     await page.waitForFunction((lib) => location.hash.includes("parentId=" + lib)
-      && document.querySelector(".page:not(.hide) .btnViewSettings"), lib, { timeout: 20000 });
+      && [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .btnViewSettings")].find((e) => e.offsetParent), lib, { timeout: 20000 });
     await sleep(1500);
   };
   const DLG = "[...document.querySelectorAll('.dialog')].find((d) => !d.classList.contains('hide') && d.querySelector('.selectImageType'))";
   const openSettings = async (page) => {
-    await page.evaluate(() => document.querySelector(".page:not(.hide) .btnViewSettings").click());
+    await page.evaluate(() => [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .btnViewSettings")].find((e) => e.offsetParent).click());
     await page.waitForFunction((q) => !!eval(q), DLG, { timeout: 10000 });
     await sleep(500);
   };
@@ -72,7 +72,7 @@ const helpers = `
       else if (/^[0-9a-f]{32}-/.test(k) && k.endsWith("-" + lib + "-1-videos-fields")) out.fields = localStorage.getItem(k);
       else if (/^[0-9a-f]{32}-/.test(k) && k.endsWith("-" + lib + "-1-videos-imageType")) out.view = localStorage.getItem(k);
     }
-    const card = document.querySelector(".page:not(.hide) .itemsContainer .card");
+    const card = [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .itemsContainer .card")].find((e) => e.offsetParent);
     out.cardLines = card ? card.querySelectorAll(".cardText").length : null;
     return out;
   }, lib);
@@ -85,7 +85,7 @@ const start = await egoRun(async (input) => {
   const page = await task.newPage();
   await page.goto(input.origin + "/web/index.html");
   await page.waitForFunction(() => !!window.ApiClient?.getCurrentUserId?.()
-    && document.querySelector(".page:not(.hide) .card"), undefined, { timeout: 40000 });
+    && [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .card")].find((e) => e.offsetParent), undefined, { timeout: 40000 });
   const label = page.label;
   const found = await page.evaluate(async () => {
     const uid = ApiClient.getCurrentUserId();
@@ -146,7 +146,7 @@ try {
   const reload = await egoRun(step(`
     const page = await pageOf(input);
     await page.reload();
-    await page.waitForFunction(() => document.querySelector(".page:not(.hide) .btnViewSettings"), undefined, { timeout: 30000 });
+    await page.waitForFunction(() => [...document.querySelectorAll(".page:not(.hide):not(.page-hidden) .btnViewSettings")].find((e) => e.offsetParent), undefined, { timeout: 30000 });
     await sleep(2000);
     const afterReload = await stored(page, input.A);
     await open(page, input, input.B);
